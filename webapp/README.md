@@ -28,6 +28,7 @@ next door, in modules of 25–370 lines:
 | `webapp/cropper.py` | the cropper — the "eye" (numpy + Pillow, no model) |
 | `webapp/eval_cropper.py` | the measurement script — it calls the **same** rule of `pipeline.py` |
 | `webapp/show_boxes.py` | draws the winning band on the picture it was given |
+| `webapp/openai_server.py` | OpenAI-compatible local API: `GET /v1/models`, `POST /v1/chat/completions` (sync and background), `GET /v1/chat/completions/<id>` |
 | `webapp/static/index.html` | the page (self-contained: CSS and JS inline, no CDN) |
 
 The names the measurement script imports (`Dataset`, `resolve_checkpoint`, `PPOCRBackend`,
@@ -343,6 +344,7 @@ reference band, not a cropper error.
 | `webapp/cropper.py` | the cropper — the "eye" (numpy + Pillow, no model) |
 | `webapp/eval_cropper.py` | the measurement script |
 | `webapp/show_boxes.py` | draws the winning band on a picture |
+| `webapp/openai_server.py` | OpenAI-compatible local API: `/v1/models`, `/v1/chat/completions` (sync and background), `/v1/chat/completions/<id>` |
 | `webapp/static/index.html` | the page (self-contained: CSS and JS inline, no CDN) |
 | `webapp/README.md` | this file |
 | `reports/WEBAPP.md` | what was built and measured (the server) |
@@ -350,3 +352,41 @@ reference band, not a cropper error.
 
 Nothing outside `webapp/` (and the reports) is written by the app. The dataset is opened
 **read-only**; the app refuses any path outside `dataset/out` and `dataset/out_ru`.
+
+---
+
+## 10. OpenAI-compatible server
+
+`webapp/openai_server.py` serves the same checkpoint and the same cropper/vote pipeline over the
+OpenAI Chat Completions API. It reuses `pipeline.App`, so there is still one implementation of the
+prediction rule.
+
+```powershell
+.venv-gpu\Scripts\python.exe webapp\openai_server.py --port 8000
+```
+
+| method | route |
+|---|---|
+| `GET` | `/v1/models` |
+| `POST` | `/v1/chat/completions` |
+| `GET` | `/v1/chat/completions/<id>` |
+| `GET` | `/health` |
+
+The code is returned in `choices[0].message.content`; `usage` is present with zero token counts.
+Images are accepted as `data:image/png;base64,...` in `messages[].content[].image_url.url`. A
+text-only request returns an empty code with HTTP 200. The default port is **8000**, the address is
+**http://127.0.0.1:8000/v1**.
+
+`"background": true` in the body switches to OpenAI's async semantics: the POST returns a job with
+`status: "queued"` and a `poll_url`, and `GET` on that route reports `in_progress` → `completed`
+(or `failed` with an `error` object). Finished jobs stay pollable for `--background-retention` seconds
+(default 600) and at most `--background-jobs` are kept (default 256). This is the Chat Completions
+shape, not the Responses API.
+
+Details, curl examples and limitations: **`docs/OPENAI_SERVER.md`**. Smoke test:
+
+```powershell
+.venv-gpu\Scripts\python.exe tools\check_openai_server.py --base-url http://127.0.0.1:8000 `
+  --image dataset\out_ru\BotFilter\map\001.png `
+  --image dataset\out_ru\BotFilter\map\002.png --background
+```

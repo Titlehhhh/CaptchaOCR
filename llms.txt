@@ -45,6 +45,7 @@
 - [tools/fetch_dataset.py](tools/fetch_dataset.py): скачать опубликованный датасет с хаба в `dataset/full/`.
 - [tools/upload_dataset.py](tools/upload_dataset.py): загрузчик датасета на HF (батчи по типам, сравнение по **sha256**, `--dry-run`, `--verify`).
 - [webapp/](webapp): локальная браузерная демка ([webapp/app.py](webapp/app.py), порт **8765**) — стандартная библиотека Python, офлайн, без внешних ссылок.
+- [webapp/openai_server.py](webapp/openai_server.py): локальный **OpenAI-совместимый** сервер (`GET /v1/models`, `POST /v1/chat/completions`, порт **8000**), использует тот же чекпоинт и пайплайн; поддерживает **background mode** (`"background": true` → `status`/`poll_url`, опрос `GET /v1/chat/completions/<id>` до `completed`/`failed`); запуск и примеры — [docs/OPENAI_SERVER.md](docs/OPENAI_SERVER.md).
 - [research/](research): исходники апстримов, декомпиляция, идентификация плагинов.
 
 ## Документация

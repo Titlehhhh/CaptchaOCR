@@ -61,6 +61,7 @@ band = image.crop((x, y, x + w, y + h))
 - **Датасет** — [Titlehhhh/captchaocr-dataset](https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset): 20 типов, 200 000 записей в 9 файлах Parquet; 21-й тип (`out_ru/LimboFilter/digits`) добавлен после публикации. Запись — картинка, код, который вводит игрок, и координаты строки с кодом.
 - **Модель** — [Titlehhhh/captchaocr-ppocrv6](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6): `universal_v1`. Точность мерили на уже вырезанных строках с кодом. Медиана по 18 типам (21 тип на диске минус три с числом прописью; они в замер не вошли) — 88,75 % полностью прочитанных строк; по всем 11 400 картинкам — 77,97 %.
 - **Демо** — `.venv\Scripts\python webapp\app.py`, затем <http://127.0.0.1:8765/>. Работает офлайн, без сети.
+- **OpenAI-совместимый сервер** — `.venv-gpu\Scripts\python.exe webapp\openai_server.py --port 8000`, затем `POST /v1/chat/completions` с картинкой в `data:image/png;base64,...`; с `"background": true` запрос сразу возвращает задание, а `GET /v1/chat/completions/<id>` опрашивает его до `completed`/`failed`. Подробности — [`docs/OPENAI_SERVER.md`](docs/OPENAI_SERVER.md).
 
 ```python
 from huggingface_hub import snapshot_download
@@ -99,7 +100,7 @@ snapshot_download("Titlehhhh/captchaocr-dataset", repo_type="dataset", local_dir
 | `dataset/out/` | картинки и разметка; в git их нет |
 | `dataset/out_ru/` | капчи русских плагинов и веб-капча |
 | `train/` | CRNN+CTC с нуля, дообучение PP-OCRv6 и TrOCR |
-| `webapp/` | офлайн-демо и детектор строки |
+| `webapp/` | офлайн-демо, детектор строки и OpenAI-совместимый сервер (`webapp/openai_server.py`) |
 | `reports/`, `docs/` | замеры, как начать, формат данных |
 
 ## Где ещё почитать
