@@ -1,6 +1,8 @@
 
 import statistics
 
+from train.metrics import cer as raw_cer
+
 
 def norm(s) -> str:
     if s is None:
@@ -12,27 +14,8 @@ def norm(s) -> str:
     return "".join(out)
 
 
-def lev(a: str, b: str) -> int:
-    if a == b:
-        return 0
-    if not a:
-        return len(b)
-    if not b:
-        return len(a)
-    prev = list(range(len(b) + 1))
-    for i, ca in enumerate(a, 1):
-        cur = [i]
-        for j, cb in enumerate(b, 1):
-            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
-        prev = cur
-    return prev[-1]
-
-
 def cer(pred, gold) -> float | None:
-    p, g = norm(pred), norm(gold)
-    if not g:
-        return None
-    return lev(p, g) / len(g)
+    return raw_cer(norm(pred), norm(gold))
 
 
 def aggregate(items, preds):

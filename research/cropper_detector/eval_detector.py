@@ -1,23 +1,3 @@
-"""Measure a band detector against the label `roi` and against the served model.
-
-    .venv-gpu\\Scripts\\python.exe build\\cropper_detector\\eval_detector.py --method classical --n 20 --seed 1234
-    .venv-gpu\\Scripts\\python.exe build\\cropper_detector\\eval_detector.py --method learned   --n 20 --seed 1234
-    .venv-gpu\\Scripts\\python.exe build\\cropper_detector\\eval_detector.py --all             --n 30 --seed 1234
-
-Three columns are measured on the SAME samples with the SAME served model
-(`webapp/app.py::PPOCRBackend` + `app.ppocr_prepare`, both imported read-only):
-
-  * oracle   - the label `roi` (the band the model was trained on);
-  * detector- the box the detector returns;
-  * ink      - the current cropper: `ink_bbox` of the whole frame
-                (`app.ppocr_prepare(img, None)` does exactly that).
-
-For a sample whose `roi` is null the frame IS the text, so the "oracle" is the
-ink box of the frame (that is what `app.ppocr_prepare(img, None)` crops to) and
-the oracle column equals the ink column - the project itself trains and
-evaluates those types on the ink crop.
-"""
-
 import argparse
 import json
 import os
@@ -33,7 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "webapp"))
 sys.path.insert(0, HERE)
 
-import app as webapp                      # the web app's own backend (read-only)
+import app as webapp
 from detector import (box_contains, box_iou, classical_detect, ink_bbox,
                       load_json)
 
@@ -42,9 +22,6 @@ DATA_ROOTS = [os.path.join(ROOT, "dataset", "out"),
 SHOT_DIR = os.path.join(ROOT, "test")
 
 
-# --------------------------------------------------------------------------- #
-# dataset
-# --------------------------------------------------------------------------- #
 def find_types(roots):
     found = []
     for root in roots:
@@ -70,16 +47,12 @@ def read_labels(directory):
 
 
 def sample_rows(rows, n, rng):
-    """A seeded random sample of at most n rows (the rows keep their order)."""
     if n >= len(rows):
         return list(range(len(rows)))
     idx = sorted(rng.sample(range(len(rows)), n))
     return idx
 
 
-# --------------------------------------------------------------------------- #
-# the measurement
-# --------------------------------------------------------------------------- #
 class Measurer:
     def __init__(self, device="cuda", checkpoint=None):
         ck = checkpoint or webapp.DEFAULT_CHECKPOINT
@@ -87,7 +60,6 @@ class Measurer:
         self.device = device
 
     def predict(self, img, roi):
-        """The served model on one crop; `roi = None` -> the ink crop."""
         try:
             return self.backend.predict(img, roi)
         except RuntimeError as exc:
@@ -103,14 +75,12 @@ class Measurer:
 
 
 def norm(s):
-    """The project's normalisation (letters, digits, arithmetic operators)."""
     if s is None:
         return ""
     return "".join(ch for ch in str(s) if ch.isalnum() or ch in "+-*/=")
 
 
 def evaluate_type(tid, directory, n, seed, measurer, methods, rows=None):
-    """Measure one type; returns a dict of metrics."""
     all_rows = read_labels(directory)
     rng = random.Random(f"{seed}:{tid}")
     idx = sample_rows(all_rows, n, rng)
@@ -131,7 +101,7 @@ def evaluate_type(tid, directory, n, seed, measurer, methods, rows=None):
         roi = r.get("roi")
         if roi:
             per["n_roi"] += 1
-        ref = roi if roi else ink_bbox(img)     # the ground-truth band
+        ref = roi if roi else ink_bbox(img)
 
         for m in methods:
             t0 = time.perf_counter()
@@ -139,11 +109,10 @@ def evaluate_type(tid, directory, n, seed, measurer, methods, rows=None):
             dt[m].append((time.perf_counter() - t0) * 1000.0)
             if box is None:
                 fallbacks[m] += 1
-                box = ink_bbox(img)              # fall back to the current cropper
+                box = ink_bbox(img)
             ious[m].append(box_iou(box, ref))
             contains[m].append(box_contains(box, ref))
 
-        # --- the three model columns -------------------------------------
         oracle_roi = roi if roi else None
         p_or = measurer.predict(img, oracle_roi)
         p_ink = measurer.predict(img, None)
@@ -174,11 +143,7 @@ def evaluate_type(tid, directory, n, seed, measurer, methods, rows=None):
     return per
 
 
-# --------------------------------------------------------------------------- #
-# the real screenshots
-# --------------------------------------------------------------------------- #
 def eval_shots(methods):
-    """The 6 owner screenshots: the predicted box and the crop."""
     if not os.path.isdir(SHOT_DIR):
         return []
     out = []
@@ -196,7 +161,6 @@ def eval_shots(methods):
 
 
 def make_contact_sheet(methods, path):
-    """`crops.png`: the frames with the predicted boxes + the crops."""
     names = sorted(n for n in os.listdir(SHOT_DIR) if n.lower().endswith(".png"))
     rows = []
     for name in names:
@@ -227,7 +191,6 @@ def make_contact_sheet(methods, path):
     print("contact sheet:", path)
 
 
-# --------------------------------------------------------------------------- #
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--method", default="classical",
@@ -278,7 +241,6 @@ def main():
                  f"ink exact {per['exact']['ink']:.3f}")
         print(line, flush=True)
 
-    # ---- totals ----------------------------------------------------------
     print("\n" + "=" * 100)
     print(f"{'TOTAL':52s} n={sum(p['n'] for p in results):4d} roi={sum(p['n_roi'] for p in results):4d}")
     all_ious = {m["key"]: [] for m in methods}
@@ -288,7 +250,6 @@ def main():
         for m in methods:
             all_ious[m["key"]].append(p["iou"][m["key"]])
             all_cont[m["key"]].append(p["contains"][m["key"]])
-    # the exact-match totals have to be re-aggregated over the raw counts
     tot = {}
     for p in results:
         for k, v in p["exact"].items():

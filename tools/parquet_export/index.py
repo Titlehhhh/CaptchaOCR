@@ -1,8 +1,8 @@
-
 import json
-import sys
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from tools.publish_hf.utils import warn
 
 TREES = ("out", "out_ru")
 
@@ -63,12 +63,11 @@ class DatasetIndex:
 
 
 def find_label_files(data_dir: Path) -> list[tuple[str, Path]]:
-    from .common import warn
     found: list[tuple[str, Path]] = []
     for tree in TREES:
         base = data_dir / tree
         if not base.is_dir():
-            warn(f"tree not found: {base}")
+            warn(f"tree not found: {base}", "WARNING")
             continue
         for labels in sorted(base.rglob("labels.jsonl")):
             if "real_shots" in labels.parts:
@@ -78,7 +77,6 @@ def find_label_files(data_dir: Path) -> list[tuple[str, Path]]:
 
 
 def build_index(data_dir: Path) -> DatasetIndex:
-    from .common import warn
     index = DatasetIndex()
     for tree, labels_path in find_label_files(data_dir):
         type_id = labels_path.parent.relative_to(data_dir).as_posix()
@@ -102,6 +100,10 @@ def build_index(data_dir: Path) -> DatasetIndex:
                     roi_value = None
                 else:
                     roi_value = [int(v) for v in roi]
+                answer_value = "" if row.get("answer") is None else str(row["answer"])
+                text_value = None if row.get("text") is None else str(row["text"])
+                prompt_value = None if row.get("prompt") is None else str(row["prompt"])
+                source_value = "" if row.get("source") is None else str(row["source"])
                 sample = Sample(
                     tree=tree,
                     type_id=type_id,
@@ -109,13 +111,13 @@ def build_index(data_dir: Path) -> DatasetIndex:
                     file=str(row["file"]),
                     plugin=str(row["plugin"]),
                     captcha=str(row["captcha"]),
-                    answer="" if row.get("answer") is None else str(row["answer"]),
-                    text=None if row.get("text") is None else str(row["text"]),
-                    prompt=None if row.get("prompt") is None else str(row["prompt"]),
+                    answer=answer_value,
+                    text=text_value,
+                    prompt=prompt_value,
                     roi=roi_value,
                     width=int(row["width"]),
                     height=int(row["height"]),
-                    source="" if row.get("source") is None else str(row["source"]),
+                    source=source_value,
                     png_bytes=png_bytes,
                 )
                 if not info.plugin:
@@ -130,7 +132,7 @@ def build_index(data_dir: Path) -> DatasetIndex:
                     info.text_ne_answer += 1
                 index.samples.append(sample)
         if info.samples == 0:
-            warn(f"empty labels file, skipped: {type_id}")
+            warn(f"empty labels file, skipped: {type_id}", "WARNING")
             continue
         index.types[type_id] = info
         index.samples_per_tree[tree] = index.samples_per_tree.get(tree, 0) + info.samples
@@ -138,6 +140,3 @@ def build_index(data_dir: Path) -> DatasetIndex:
         index.types_per_tree[tree] = index.types_per_tree.get(tree, 0) + 1
     return index
 
-
-def warn(message: str) -> None:
-    print(f"WARNING: {message}", file=sys.stderr)

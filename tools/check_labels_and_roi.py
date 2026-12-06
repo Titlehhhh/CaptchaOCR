@@ -9,16 +9,11 @@ from paths import REPO  # noqa: E402
 
 try:
     from PIL import Image
-except ImportError:  # pragma: no cover
+except ImportError:
     Image = None
 
 
-# --------------------------------------------------------------------------
-# an independent Russian-number spelling
-# --------------------------------------------------------------------------
 
-# keyed by the VALUE, not by an index - the two tables of the generator are keyed by
-# the index, so a slip in one of them cannot be copied into the other.
 ONES = {
     1: "один", 2: "два", 3: "три", 4: "четыре", 5: "пять",
     6: "шесть", 7: "семь", 8: "восемь", 9: "девять",
@@ -38,7 +33,6 @@ HUNDREDS = {
     900: "девятьсот",
 }
 
-# the same words again, this time as a word -> value table, written out separately
 VALUE_OF = {
     "один": 1, "два": 2, "три": 3, "четыре": 4, "пять": 5,
     "шесть": 6, "семь": 7, "восемь": 8, "девять": 9,
@@ -113,9 +107,6 @@ def self_test():
     return problems
 
 
-# --------------------------------------------------------------------------
-# the dataset walk
-# --------------------------------------------------------------------------
 
 NUMBER_WORD_TYPES = {
     "GalleryCaptcha/ru-numberword",
@@ -227,7 +218,8 @@ def check(root):
     print(f"label mismatches: {label_mismatch}")
     print(f"roi problems:     {roi_problems}")
     ok = label_mismatch == 0 and roi_problems == 0
-    print("RESULT:", "OK" if ok else "<-- CHECK")
+    verdict = "OK" if ok else "<-- CHECK"
+    print("RESULT:", verdict)
     return 0 if ok else 1
 
 

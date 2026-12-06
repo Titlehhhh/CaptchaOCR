@@ -7,13 +7,10 @@ import sys
 
 try:
     from PIL import Image
-except ImportError:  # pragma: no cover
+except ImportError:
     Image = None
 
 
-# =====================================================================================
-# shared: the walk over the dataset
-# =====================================================================================
 
 def type_dirs(root: str) -> list[str]:
     out = []
@@ -35,9 +32,6 @@ def rel_of(dirpath: str, root: str) -> str:
     return os.path.relpath(dirpath, root).replace(os.sep, "/")
 
 
-# =====================================================================================
-# mode: summary - does the band carry the answer?
-# =====================================================================================
 
 def mode_summary(roots: list[str]) -> int:
     for root in roots:
@@ -61,20 +55,8 @@ def mode_summary(roots: list[str]) -> int:
     return 0
 
 
-# =====================================================================================
-# mode: ink - does the band carry the answer's ink and nothing else?
-# =====================================================================================
 
-# --------------------------------------------------------------------------
-# The rules. For every type: the ink colour(s) of the answer, the ink colour(s) of
-# the text that must not be in the band, and - where the answer is written in
-# several colours - the number of ink pixels that have to be in the crop.
-#
-#   "type": ([answer ink], [ink that must not be there], min ink pixels, [background])
-# --------------------------------------------------------------------------
 RULES = {
-    # --- the 18-plugin tree -------------------------------------------------
-    # the answer is the red run of the chat line, the prefix is gold and grey
     "LagBug/XProtect/equation": ([(255, 85, 85)], [(255, 170, 0), (170, 170, 170), (255, 255, 255)]),
     "LagBug/XProtect/reverse": ([(255, 85, 85)], [(255, 170, 0), (170, 170, 170), (255, 255, 255)]),
     "LagBug/XProtect/slot": ([(255, 85, 85)], [(255, 170, 0), (170, 170, 170), (255, 255, 255)]),
@@ -82,35 +64,20 @@ RULES = {
     "LagBug/XProtect/jump": ([(255, 85, 85)], [(255, 170, 0), (170, 170, 170), (255, 255, 255)]),
     "LagBug/XProtect/drop": ([(255, 85, 85)], [(255, 170, 0), (170, 170, 170), (255, 255, 255)]),
     "LagBug/XProtect/gui": ([(255, 85, 85)], [(255, 170, 0), (170, 170, 170), (255, 255, 255)]),
-    # the answer is the white run of the footer, the caption above it is grey
     "n1zamu/NCaptcha/anvil": ([(255, 255, 255)], [(170, 170, 170)]),
-    # the answer is the red name in the window title
     "Yukun99/Captchas/itemslot": ([(255, 85, 85)], [(255, 255, 255), (85, 215, 255)]),
-    # the title is white on the grey panel
     "Z4OLLIEZ4/reCaptcha/captchasx": ([(255, 255, 255)], [(255, 85, 85)]),
     "Joey61021/captcha/colorgui": ([(255, 255, 255)], [(255, 85, 85)]),
-    # the chat line is white, the candidate buttons below it are coloured
     "FeelingAlive0/AdvancedCaptcha/math": ([(255, 255, 255)], [(255, 85, 85), (85, 255, 85), (255, 255, 85)]),
     "FeelingAlive0/AdvancedCaptcha/button": ([(255, 255, 255)], [(255, 85, 85), (85, 255, 85), (255, 255, 85)]),
-    # the question is yellow, the rest of the screen is white or red
     "Mrbysco/Captcha/math": ([(255, 255, 85)], [(255, 255, 255), (255, 85, 85)]),
-    # the code is black on white paper
     "Archy-X/Krypton/map": ([(0, 0, 0)], []),
-    # white code on the black map
     "haq/mapcha/map": ([(255, 255, 255)], []),
-    # black code on the white map
     "JSH32/Minecaptcha/map": ([(0, 0, 0)], []),
-    # the code is (235,242,255) on the gradient
     "just-captcha/ProstoCaptcha/map": ([(235, 242, 255)], []),
-    # the sheet is white, the glyphs are coloured - so the ink is everything that
-    # is not the sheet
     "ringoame196-s-mcPlugin/ReproductionCAPTCHA/map": ([], [], 20, [(255, 255, 255)]),
-    # the aqua answer line in the dialog
     "jSdCool/minecaptcha/text": ([(0, 255, 255)], []),
-    # the sprite indices in the dialog row are white
     "jSdCool/minecaptcha/image": ([(255, 255, 255)], []),
-    # --- the catalogue tree --------------------------------------------------
-    # the code is yellow on the dark grey field
     "CaptchaVerifyZ/map": ([(255, 255, 0)], [(255, 255, 255), (211, 211, 211)]),
 }
 
@@ -170,9 +137,6 @@ def mode_ink(roots: list[str], verbose: bool = False) -> int:
     return 0
 
 
-# =====================================================================================
-# mode: caption - the caption's ink must never be inside the band
-# =====================================================================================
 
 ORANGE = (216, 127, 51)
 WHITE = (255, 255, 255)
@@ -220,13 +184,11 @@ def mode_caption(directory: str) -> int:
             print(f"!! {r['file']}: caption ink on rows {inside} inside the band {roi}")
     print(f"{checked} samples with a detectable caption, "
           f"{bad} with caption ink inside the band")
-    print("RESULT:", "OK" if bad == 0 else "<-- CHECK")
+    verdict = "OK" if bad == 0 else "<-- CHECK"
+    print("RESULT:", verdict)
     return 0 if bad == 0 else 1
 
 
-# =====================================================================================
-# cli
-# =====================================================================================
 
 def build_parser(prog: str = "check_bands.py") -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(

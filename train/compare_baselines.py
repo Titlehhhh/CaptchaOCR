@@ -1,4 +1,3 @@
-
 import argparse
 import json
 import os
@@ -8,6 +7,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from captcha_crnn import find_types, read_labels
 from eval_ckpt import BENCH_TYPES, evaluate, load_model
+from metrics import cer as raw_cer
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPORTS = os.path.join(REPO, "reports")
@@ -24,27 +24,8 @@ def norm(s):
     return re.sub(r"[^A-Za-z0-9+\-*]", "", s)
 
 
-def lev(a, b):
-    if a == b:
-        return 0
-    if not a:
-        return len(b)
-    if not b:
-        return len(a)
-    prev = list(range(len(b) + 1))
-    for i, ca in enumerate(a, 1):
-        cur = [i]
-        for j, cb in enumerate(b, 1):
-            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
-        prev = cur
-    return prev[-1]
-
-
 def score(pred, gold):
-    p, g = norm(pred), norm(gold)
-    if not g:
-        return None
-    return lev(p, g) / len(g)
+    return raw_cer(norm(pred), norm(gold))
 
 
 def load_baselines():

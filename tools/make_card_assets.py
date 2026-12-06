@@ -65,7 +65,8 @@ def sample(type_id, file_name=FILE_NAME):
 def content_crop(image, margin=0.35, min_side=0.5):
     background = image.getpixel((0, 0))
     difference = ImageChops.difference(image, Image.new("RGB", image.size, background))
-    bbox = difference.convert("L").point(lambda value: 255 if value > 16 else 0).getbbox()
+    mask = difference.convert("L").point(lambda value: 255 if value > 16 else 0)
+    bbox = mask.getbbox()
     if bbox is None:
         return image
     left, top, right, bottom = bbox

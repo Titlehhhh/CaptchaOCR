@@ -1,9 +1,8 @@
-
 import hashlib
 import os
 from pathlib import Path
 
-from tools.publish_hf.utils import log
+from tools.publish_hf.utils import is_remote_folder, log
 
 DATA_PREFIX = "data"
 
@@ -134,15 +133,6 @@ def is_protected_path(path_in_repo: str) -> bool:
     name = path_in_repo.rsplit("/", 1)[-1]
     return (name in {"README.md", INVENTORY_NAME, ".gitattributes"}
             or name.startswith("LICENSE"))
-
-
-def is_remote_folder(entry) -> bool:
-    if type(entry).__name__ == "RepoFolder":
-        return True
-    kind = getattr(entry, "type", None)
-    if isinstance(kind, str) and kind.lower() in ("directory", "dir", "folder"):
-        return True
-    return getattr(entry, "blob_id", None) is None and not hasattr(entry, "size")
 
 
 def remote_files(api, repo_id: str) -> dict[str, int]:

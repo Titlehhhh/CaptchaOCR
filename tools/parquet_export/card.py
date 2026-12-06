@@ -1,7 +1,6 @@
-
 from pathlib import Path
 
-from .common import human_bytes
+from tools.publish_hf.utils import human_bytes_en as human_bytes
 from .index import DatasetIndex
 
 REPO_ID = "Titlehhhh/captchaocr-dataset"

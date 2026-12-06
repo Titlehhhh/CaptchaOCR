@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 from .index import Sample

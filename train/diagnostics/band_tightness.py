@@ -38,10 +38,28 @@ def outside_ink(img, roi, pad=2):
     w = max(1, min(w, img.width - x))
     h = max(1, min(h, img.height - y))
     m = ink_mask(img)
-    left = bool(m[y:y + h, max(0, x - pad):x].any()) if x > 0 else False
-    right = bool(m[y:y + h, x + w:min(img.width, x + w + pad)].any()) if x + w < img.width else False
-    top = bool(m[max(0, y - pad):y, x:x + w].any()) if y > 0 else False
-    bottom = bool(m[y + h:min(img.height, y + h + pad), x:x + w].any()) if y + h < img.height else False
+    rows = slice(y, y + h)
+    columns = slice(x, x + w)
+    if x > 0:
+        left_strip = m[rows, max(0, x - pad):x]
+        left = bool(left_strip.any())
+    else:
+        left = False
+    if x + w < img.width:
+        right_strip = m[rows, x + w:min(img.width, x + w + pad)]
+        right = bool(right_strip.any())
+    else:
+        right = False
+    if y > 0:
+        top_strip = m[max(0, y - pad):y, columns]
+        top = bool(top_strip.any())
+    else:
+        top = False
+    if y + h < img.height:
+        bottom_strip = m[y + h:min(img.height, y + h + pad), columns]
+        bottom = bool(bottom_strip.any())
+    else:
+        bottom = False
     return left, right, top, bottom
 
 

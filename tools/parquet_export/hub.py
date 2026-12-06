@@ -1,9 +1,9 @@
-
-import os
 import time
 from pathlib import Path
 
-from .common import log, warn
+from tools.publish_hf.auth import TOKEN_FILE, api_for, resolve_token
+from tools.publish_hf.utils import human_bytes_en as human, is_remote_folder, log, warn
+
 from .index import DatasetIndex
 
 DATA_PREFIX = "data"
@@ -22,38 +22,6 @@ EXIT_ERROR = 1
 PROTECTED_NAMES = frozenset({"README.md", "dataset_inventory.json", ".gitattributes"})
 
 
-def resolve_token(explicit: str | None) -> str | None:
-    if explicit:
-        return explicit.strip()
-    for name in ("HF_TOKEN", "HUGGING_FACE_HUB_TOKEN", "HUGGINGFACE_TOKEN"):
-        value = os.environ.get(name)
-        if value:
-            return value.strip()
-    try:
-        from huggingface_hub import get_token
-
-        stored = get_token()
-        if stored:
-            return stored
-    except Exception:  # noqa: BLE001 -- token discovery is best-effort
-        pass
-    root = Path(__file__).resolve().parent.parent.parent
-    token_file = root / ".hf-cache" / "token"
-    try:
-        value = token_file.read_text(encoding="utf-8").strip()
-        if value:
-            return value
-    except OSError:
-        pass
-    return None
-
-
-def api_for(token: str | None):
-    from huggingface_hub import HfApi
-
-    return HfApi(token=token)
-
-
 def is_protected_path(path: str) -> bool:
     name = path.rsplit("/", 1)[-1]
     return name in PROTECTED_NAMES or name.startswith("LICENSE")
@@ -63,15 +31,6 @@ def is_old_tree_path(path: str) -> bool:
     if not path.startswith(OLD_TREE_PREFIXES):
         return False
     return not is_protected_path(path)
-
-
-def is_remote_folder(entry) -> bool:
-    if type(entry).__name__ == "RepoFolder":
-        return True
-    kind = getattr(entry, "type", None)
-    if isinstance(kind, str) and kind.lower() in ("directory", "dir", "folder"):
-        return True
-    return getattr(entry, "blob_id", None) is None and not hasattr(entry, "size")
 
 
 def list_remote_files(api, repo_id: str) -> dict[str, int]:
@@ -98,7 +57,7 @@ def create_commit_with_retries(api, repo_id: str, operations: list, message: str
             last_error = exc
             wait = RETRY_SLEEP * attempt
             warn(f"{what} failed (attempt {attempt}/{MAX_RETRIES}): "
-                 f"{type(exc).__name__}: {exc}; retrying in {wait:.0f} s")
+                 f"{type(exc).__name__}: {exc}; retrying in {wait:.0f} s", "WARNING")
             time.sleep(wait)
     raise RuntimeError(f"{what} failed after {MAX_RETRIES} attempts: {last_error}")
 
@@ -118,11 +77,6 @@ def upload_shards(api, repo_id: str, shards: list[tuple[Path, int]]) -> None:
             UPLOAD_NUM_THREADS, f"upload {path.name}")
         log(f"  uploaded {number}/{total}: data/{path.name} "
             f"({size:,} B, {human(size)}")
-
-
-def human(size: int) -> str:
-    from .common import human_bytes
-    return human_bytes(size)
 
 
 def upload_readme(api, repo_id: str, out_dir: Path) -> None:
@@ -203,7 +157,7 @@ def verify_remote(api, repo_id: str, out_dir: Path) -> int:
     if missing:
         problems.append(f"{len(missing)} local shard(s) missing remotely: {missing[:5]}")
     if "README.md" not in remote_files:
-        warn("README.md is missing at the repository root")
+        warn("README.md is missing at the repository root", "WARNING")
     if old_left:
         problems.append(f"{len(old_left)} old-tree file(s) remain under data/out or "
                         f"data/out_ru")

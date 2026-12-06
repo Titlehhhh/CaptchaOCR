@@ -1,11 +1,3 @@
-"""The two Python files that make the exported repository loadable.
-
-`configuration_captcha.py` (the config class) and `modeling_captcha.py` (the CRNN
-+ CTC model) are written into the exported folder verbatim, with the charset
-substituted into the config. They are plain strings, not code of this package:
-what lands in the exported repository is exactly what is written here.
-"""
-
 CONFIGURATION_TEMPLATE = '''"""Configuration for the Captcha CRNN + CTC captcha recogniser.
 
 Auto-loaded through the ``auto_map`` entry in ``config.json``::

@@ -1,11 +1,3 @@
-"""The `processing_captcha.py` template - the processor of the exported repository.
-
-One `ProcessorMixin` with no sub-processor: transformers 5.x moved every processor
-attribute into a single nested `processor_config.json` and stopped writing
-`special_tokens_map.json` / `added_tokens.json`, so a repository that ships a
-sub-processor fails to load.
-"""
-
 PROCESSING_TEMPLATE = '''"""The Captcha processor: **one** `ProcessorMixin`, with no sub-processor.
 
 Why one class and no sub-processor: transformers 5.x moved every processor attribute

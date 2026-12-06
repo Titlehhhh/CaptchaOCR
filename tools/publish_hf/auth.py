@@ -1,8 +1,12 @@
-
 import os
+from pathlib import Path
 
 from .constants import EXIT_NO_AUTH
 from .utils import log
+
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+
+TOKEN_FILE = REPO_ROOT / ".hf-cache" / "token"
 
 AUTH_INSTRUCTIONS = """\
 === Нужен токен Hugging Face =========================================
@@ -38,9 +42,9 @@ AUTH_INSTRUCTIONS = """\
 ====================================================================="""
 
 
-def resolve_token(explicit: str | None) -> str | None:
+def resolve_token(explicit: str | None, token_file: Path | None = None) -> str | None:
     if explicit:
-        return explicit
+        return explicit.strip()
     for name in ("HF_TOKEN", "HUGGING_FACE_HUB_TOKEN", "HUGGINGFACE_TOKEN"):
         value = os.environ.get(name)
         if value and value.strip():
@@ -52,12 +56,19 @@ def resolve_token(explicit: str | None) -> str | None:
         if stored:
             return stored
     except Exception:  # noqa: BLE001 - токена просто нет, это не ошибка
-        return None
+        pass
+    if token_file is not None:
+        try:
+            value = token_file.read_text(encoding="utf-8").strip()
+        except OSError:
+            return None
+        if value:
+            return value
     return None
 
 
-def require_token(explicit: str | None) -> str:
-    token = resolve_token(explicit)
+def require_token(explicit: str | None, token_file: Path | None = None) -> str:
+    token = resolve_token(explicit, token_file)
     if token:
         return token
     log(AUTH_INSTRUCTIONS)

@@ -1,5 +1,3 @@
-""
-
 import argparse
 import json
 import os
@@ -14,7 +12,7 @@ from .common import (CYRILLIC_CHARSET, DEFAULT_OUT_DIRS, LATIN_CHARSET, TRAIN_DI
 from .verify import load_check, pick_samples, verify
 from .writer import derive_geometry, export_onnx, write_repo
 
-
+DESCRIPTION = "export a CRNN checkpoint to a Hugging Face repository"
 
 
 
@@ -47,7 +45,7 @@ def make_synthetic_checkpoint(path: str, charset: str, glyph_height: int = 32,
 
 
 def parse_args(argv=None):
-    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p = argparse.ArgumentParser(description=DESCRIPTION)
     p.add_argument("--make-synthetic-checkpoint", default=None, metavar="PATH",
                    help="write a synthetic checkpoint (the format train/train.py writes) "
                         "and exit; for testing the export path before a run finishes")

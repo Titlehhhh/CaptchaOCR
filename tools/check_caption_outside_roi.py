@@ -7,7 +7,8 @@ from check_bands import build_parser, mode_caption  # noqa: E402
 
 
 def main(argv=None):
-    argv = list(sys.argv[1:] if argv is None else argv)
+    source = sys.argv[1:] if argv is None else argv
+    argv = list(source)
     if not argv or argv[0] in ("-h", "--help"):
         build_parser().print_help()
         return 0 if argv else 2

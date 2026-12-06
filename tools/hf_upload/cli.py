@@ -1,10 +1,9 @@
-
 import argparse
 import json
 import sys
 from pathlib import Path
 
-from tools.publish_hf.auth import api_for, resolve_token, whoami_name
+from tools.publish_hf.auth import TOKEN_FILE, api_for, resolve_token, whoami_name
 from tools.publish_hf.cards import render_dataset_license
 from tools.publish_hf.dataset import build_inventory
 from tools.publish_hf.upload import ensure_repo
@@ -33,19 +32,12 @@ GITATTRIBUTES_FALLBACK = (
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
-TOKEN_FILE = REPO_ROOT / ".hf-cache" / "token"
 
 
 def require_token(explicit: str | None) -> str:
-    token = resolve_token(explicit)
+    token = resolve_token(explicit, TOKEN_FILE)
     if token:
         return token
-    try:
-        value = TOKEN_FILE.read_text(encoding="utf-8").strip()
-    except OSError:
-        value = ""
-    if value:
-        return value
     from tools.publish_hf.auth import AUTH_INSTRUCTIONS
     from tools.publish_hf.constants import EXIT_NO_AUTH
     log(AUTH_INSTRUCTIONS)

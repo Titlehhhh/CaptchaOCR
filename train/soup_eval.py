@@ -1,5 +1,3 @@
-""
-
 import argparse
 import json
 import os
@@ -8,6 +6,8 @@ import sys
 import torch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+
+DESCRIPTION = "evaluate an interpolation of several checkpoints"
 
 
 def find_root(start, levels=6):
@@ -52,7 +52,7 @@ class A:
 
 
 def parse_args(argv=None):
-    p = argparse.ArgumentParser(description=__doc__.splitlines()[0],
+    p = argparse.ArgumentParser(description=DESCRIPTION,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--run-dir", default=DEFAULT_RUN_DIR,
                    help="the training run's directory (default: train/run_ppocr/big)")

@@ -84,7 +84,10 @@ def gpu_rate(workers, steps=60):
 
 
 if __name__ == "__main__":
-    print(f"items: {len(build_items([(t, d) for t, d, _r in find_types(OUT_DIRS, wanted=SCOPE)]))}")
+    found = find_types(OUT_DIRS, wanted=SCOPE)
+    types = [(t, d) for t, d, _r in found]
+    items = build_items(types)
+    print(f"items: {len(items)}")
     for aug in (False, True):
         for w in (0, 6, 12):
             print(f"data  augment={aug!s:5s} workers={w:2d}: {data_rate(aug, w):7.1f} img/s")

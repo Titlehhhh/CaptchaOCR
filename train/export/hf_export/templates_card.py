@@ -1,9 +1,3 @@
-"""The model card and the licence that are written into the exported repository.
-
-The card is a plain string with `{placeholders}`; `hf_export.card` fills them in
-with the measured numbers of the run.
-"""
-
 MODEL_CARD_TEMPLATE = """---
 {{
   "tags": ["captcha", "ocr", "crnn", "ctc", "minecraft"],

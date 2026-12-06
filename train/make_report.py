@@ -1,5 +1,3 @@
-""
-
 import argparse
 import json
 import os
@@ -14,6 +12,8 @@ from report_builders import crnn as crnn_builder          # noqa: E402
 from report_builders import markdown as markdown_tables    # noqa: E402
 from report_builders import ppocr_log, ppocr_result        # noqa: E402
 
+DESCRIPTION = "build a report from a finished run"
+
 
 def rooted(p):
     return p if os.path.isabs(p) else os.path.join(ROOT, p)
@@ -27,7 +27,7 @@ def write_json(path, payload):
 
 def parse_args(argv=None):
     p = argparse.ArgumentParser(
-        description=__doc__.splitlines()[0],
+        description=DESCRIPTION,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     p.add_argument("kind", choices=("ppocr-log", "ppocr-result", "crnn"),

@@ -138,7 +138,9 @@ def make_sheet(entries, mode, out_path, cols=10, cell_w=150, crop_h=32, label_h=
                     x0, y0, w, h = roi
                     d2.rectangle([x0, y0, x0 + w, y0 + h], outline=(255, 60, 60), width=2)
                 scale = min((frame_cell_w - 10) / frame.width, (frame_cell_h - 24) / frame.height)
-                frame = frame.resize((max(1, int(frame.width * scale)), max(1, int(frame.height * scale))))
+                scaled_width = max(1, int(frame.width * scale))
+                scaled_height = max(1, int(frame.height * scale))
+                frame = frame.resize((scaled_width, scaled_height))
                 img.paste(frame, (x, y))
                 draw.text((x + 1, y + frame.height + 3),
                           (r.get("text") or "")[:24], font=f_cell, fill=GOLD)

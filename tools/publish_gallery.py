@@ -181,7 +181,8 @@ def main() -> int:
         if rows != 46:
             ok = False
             print(f"  ERROR: the scoreboard table has {rows} rows, expected 46")
-        print("VERIFY:", "OK" if ok else "FAILED")
+        verdict = "OK" if ok else "FAILED"
+        print("VERIFY:", verdict)
         return 0 if ok else 1
 
     sb = load_json(SCOREBOARD)

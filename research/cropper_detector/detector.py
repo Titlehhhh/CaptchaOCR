@@ -1,20 +1,3 @@
-"""Tiny text/glyph band detectors.
-
-Two detectors live here:
-
-* `classical_detect(img)` - a pure classical CV detector (numpy + PIL only,
-  no scipy / no OpenCV, so the web app can call it as-is).
-* `LearnedDetector`      - a tiny U-Net (a few hundred thousand parameters)
-  trained on the label `roi` bands; the weights live in
-  `build/cropper_detector/detector.pt`.
-
-Both return a box in the `(x, y, w, h)` convention of the dataset labels
-(`labels.jsonl: roi`), i.e. the rectangle that holds the answer text.
-
-Only this file and its siblings under `build/cropper_detector/` are written by
-this task; the dataset, the trainer and the web app are read-only.
-"""
-
 import json
 import os
 
@@ -23,11 +6,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-# --------------------------------------------------------------------------- #
-# box helpers
-# --------------------------------------------------------------------------- #
 def box_iou(a, b):
-    """IoU of two `(x, y, w, h)` boxes."""
     ax, ay, aw, ah = [float(v) for v in a]
     bx, by, bw, bh = [float(v) for v in b]
     x1, y1 = max(ax, bx), max(ay, by)
@@ -40,7 +19,6 @@ def box_iou(a, b):
 
 
 def box_contains(outer, inner):
-    """True when `outer` covers `inner` completely."""
     ox, oy, ow, oh = [float(v) for v in outer]
     ix, iy, iw, ih = [float(v) for v in inner]
     return ix >= ox - 1e-6 and iy >= oy - 1e-6 and \
@@ -57,11 +35,6 @@ def box_union(boxes):
 
 
 def ink_bbox(img, tol=24):
-    """The ink bounding box - the copy of `train/ppocr_data.py::ink_bbox`.
-
-    Kept verbatim (it is the current cropper and the baseline of the
-    measurement) so the numbers of this prototype and of the project agree.
-    """
     a = np.asarray(img, dtype=np.int16)
     if a.ndim == 2:
         colors, counts = np.unique(a, return_counts=True)
@@ -81,9 +54,6 @@ def ink_bbox(img, tol=24):
             int(cols[-1] - cols[0] + 1), int(rows[-1] - rows[0] + 1))
 
 
-# --------------------------------------------------------------------------- #
-# small binary-image helpers (numpy only)
-# --------------------------------------------------------------------------- #
 def _dilate(mask, radius=1):
     out = mask
     for _ in range(radius):
@@ -104,12 +74,6 @@ def _erode(mask, radius=1):
 
 
 def connected_components(mask):
-    """Connected components of a boolean mask (4-connectivity).
-
-    Implemented with a run-length scan + union-find: no scipy, no OpenCV.
-
-    Returns a list of `(x0, y0, x1, y1, area)` with inclusive x1/y1.
-    """
     h, w = mask.shape
     parent = []
 
@@ -124,8 +88,8 @@ def connected_components(mask):
         if ra != rb:
             parent[max(ra, rb)] = min(ra, rb)
 
-    runs = []          # (y, x0, x1, label)
-    prev = []          # runs of the previous row
+    runs = []
+    prev = []
     for y in range(h):
         row = mask[y]
         if not row.any():
@@ -141,10 +105,9 @@ def connected_components(mask):
             parent.append(label)
             runs.append((y, int(s), int(e) - 1, label))
             cur.append((int(s), int(e) - 1, label))
-        # link with the previous row
         for (ca, cb, cl) in cur:
             for (pa, pb, pl) in prev:
-                if pa <= cb and ca <= pb:      # x-ranges overlap
+                if pa <= cb and ca <= pb:
                     union(cl, pl)
         prev = cur
 
@@ -163,23 +126,19 @@ def connected_components(mask):
     return [(a[0], a[1], a[2], a[3], a[4]) for a in agg.values()]
 
 
-# --------------------------------------------------------------------------- #
-# classical detector
-# --------------------------------------------------------------------------- #
-# Parameters of the classical detector (all documented in the report).
 CLASSICAL_PARAMS = {
-    "quant_bits": 3,        # colour quantisation: colour >> (8 - quant_bits)
-    "min_colour_frac": 0.0015,   # a colour must cover this much of the frame
-    "max_colours": 16,      # how many quantised colours are examined
-    "close_radius": 1,      # morphological closing before the CC
-    "min_glyph_h": 3,       # a glyph is at least this tall (px)
+    "quant_bits": 3,
+    "min_colour_frac": 0.0015,
+    "max_colours": 16,
+    "close_radius": 1,
+    "min_glyph_h": 3,
     "max_glyph_h_frac": 0.62,
     "max_glyph_w_over_h": 3.0,
     "max_glyph_area_frac": 0.06,
     "min_glyph_density": 0.06,
-    "row_tol": 0.45,        # vertical clustering tolerance (x glyph height)
+    "row_tol": 0.45,
     "min_row_glyphs": 2,
-    "pad_x": 0.02,          # padding of the returned box (fraction of width)
+    "pad_x": 0.02,
     "pad_y": 0.10,
 }
 
@@ -202,7 +161,6 @@ def _glyph_like(c, H, W, p):
 
 
 def _cluster_rows(glyphs, p):
-    """Group glyph boxes into horizontal rows (a text line)."""
     if not glyphs:
         return []
     items = []
@@ -232,7 +190,6 @@ def _cluster_rows(glyphs, p):
 
 
 def _score_row(row, H, W):
-    """How much does this row look like a line of answer glyphs?"""
     items = row["items"]
     n = len(items)
     hs = np.array([m["h"] for m in items], dtype=np.float64)
@@ -250,7 +207,6 @@ def _score_row(row, H, W):
     count = min(n, 6) / 6.0
     area = sum(m["area"] for m in items) / float(W * H)
     dens = float(np.clip(area / (0.01 + 0.02 * n), 0.0, 1.0))
-    # a text line does not normally span the whole frame width
     span = (max(ends) - min(xs)) / float(W)
     span_pen = float(np.exp(-((span - 0.75) ** 2) / 0.35))
     score = (align ** 2) * consist * gap_pen * count * dens * span_pen
@@ -258,25 +214,6 @@ def _score_row(row, H, W):
 
 
 def classical_detect(img, params=None):
-    """Find the rectangle that holds the answer text.
-
-    Algorithm (classical CV, numpy + PIL only):
-
-    1. quantise the colours (`rgb >> (8 - q)`) and keep the colours that cover
-       at least `min_colour_frac` of the frame - on a real server screenshot
-       the glyphs are ONE solid colour, on a dataset frame the interference is
-       drawn from a small palette, so in both cases the candidates are few;
-    2. for every candidate colour build a mask, close it morphologically (the
-       interference lines cut the glyphs) and take its connected components;
-    3. keep the components that look like a glyph: not too tall, not a long
-       thin stroke, not a huge blob, and not a sparse cloud;
-    4. cluster the surviving components into horizontal rows and score each
-       row by how much it looks like a line of text (aligned centres, similar
-       heights, regular gaps, plausible size and span);
-    5. return the bounding box of the best row, padded a little.
-
-    Returns `None` when nothing looks like text.
-    """
     p = dict(CLASSICAL_PARAMS)
     if params:
         p.update(params)
@@ -317,7 +254,6 @@ def classical_detect(img, params=None):
         if s > best_score:
             best_score, best = s, row
     if best is None:
-        # a single glyph is still better than nothing
         rows = sorted(rows, key=lambda r: -len(r["items"]))
         if not rows:
             return None
@@ -334,16 +270,7 @@ def classical_detect(img, params=None):
     return (x, y, w, h)
 
 
-# --------------------------------------------------------------------------- #
-# learned detector
-# --------------------------------------------------------------------------- #
 class TinyUNet:
-    """A compact U-Net: ~170k parameters, segmentation of the answer band.
-
-    The net does NOT know the size of the frame: every image is scaled into a
-    square canvas (the aspect ratio is kept, the rest is padded), so the same
-    net works on a 128x128 dataset frame and on a 458x343 screenshot.
-    """
 
     def __init__(self, in_ch=3, base=(12, 24, 48, 64)):
         import torch
@@ -381,11 +308,10 @@ class TinyUNet:
         return self.out(d1)
 
 
-CANVAS = 128          # the square canvas of the learned detector
+CANVAS = 128
 
 
 def scale_to_canvas(img, canvas=CANVAS):
-    """Image -> (canvas x canvas) tensor + the transform that maps back."""
     import torch
     w, h = img.size
     s = canvas / float(max(w, h))
@@ -401,7 +327,6 @@ def scale_to_canvas(img, canvas=CANVAS):
 
 
 def canvas_to_box(box_canvas, w, h, transform):
-    """A box in canvas coordinates -> a box in the original image."""
     s, ox, oy = transform
     x0, y0, bw, bh = [float(v) for v in box_canvas]
     x0 = (x0 - ox) / s
@@ -418,7 +343,6 @@ def canvas_to_box(box_canvas, w, h, transform):
 
 
 class LearnedDetector:
-    """The trained U-Net: image -> the rectangle of the answer band."""
 
     def __init__(self, path=None, device="cpu"):
         import torch
@@ -452,7 +376,6 @@ class LearnedDetector:
         box_canvas = (int(cols[0]), int(rows[0]),
                       int(cols[-1] - cols[0] + 1), int(rows[-1] - rows[0] + 1))
         w, h = img.size
-        # the canvas is square; the image sits centred inside it
         return canvas_to_box(box_canvas, w, h, self._transform(img))
 
     def _transform(self, img):
@@ -462,11 +385,7 @@ class LearnedDetector:
         return (s, (CANVAS - nw) // 2, (CANVAS - nh) // 2)
 
 
-# --------------------------------------------------------------------------- #
-# the dispatcher used by the evaluation script
-# --------------------------------------------------------------------------- #
 def make_detector(method):
-    """`method` in {"classical", "learned", "oracle", "ink"} -> a callable."""
     if method == "classical":
         return lambda img: classical_detect(img)
     if method == "learned":

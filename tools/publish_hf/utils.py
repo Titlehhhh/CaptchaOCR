@@ -8,8 +8,8 @@ def log(message: str = "") -> None:
     print(message, flush=True)
 
 
-def warn(message: str) -> None:
-    print(f"ВНИМАНИЕ: {message}", file=sys.stderr, flush=True)
+def warn(message: str, label: str = "ВНИМАНИЕ") -> None:
+    print(f"{label}: {message}", file=sys.stderr, flush=True)
 
 
 def human_bytes(n: int) -> str:
@@ -19,6 +19,24 @@ def human_bytes(n: int) -> str:
             return f"{value:.1f} {unit}".replace(".0 ", " ")
         value /= 1024
     return f"{value:.1f} ТБ"
+
+
+def human_bytes_en(size: float) -> str:
+    value = float(size)
+    for unit in ("B", "KiB", "MiB", "GiB", "TiB"):
+        if abs(value) < 1024.0 or unit == "TiB":
+            return f"{value:.1f} {unit}" if unit != "B" else f"{int(value)} B"
+        value /= 1024.0
+    return f"{value:.1f} TiB"
+
+
+def is_remote_folder(entry) -> bool:
+    if type(entry).__name__ == "RepoFolder":
+        return True
+    kind = getattr(entry, "type", None)
+    if isinstance(kind, str) and kind.lower() in ("directory", "dir", "folder"):
+        return True
+    return getattr(entry, "blob_id", None) is None and not hasattr(entry, "size")
 
 
 def median(values: list[int]) -> float:

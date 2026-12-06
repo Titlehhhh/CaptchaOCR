@@ -2,6 +2,7 @@ import json, os, sys, time, re, traceback
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from paths import OUT, results
+from train.metrics import cer as raw_cer
 
 RESULTS = results("bench_results.json")
 
@@ -53,27 +54,8 @@ def norm(s):
     return s
 
 
-def lev(a, b):
-    if a == b:
-        return 0
-    if not a:
-        return len(b)
-    if not b:
-        return len(a)
-    prev = list(range(len(b) + 1))
-    for i, ca in enumerate(a, 1):
-        cur = [i]
-        for j, cb in enumerate(b, 1):
-            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
-        prev = cur
-    return prev[-1]
-
-
 def score(pred, gold):
-    p, g = norm(pred), norm(gold)
-    if not g:
-        return None
-    return lev(p, g) / len(g)
+    return raw_cer(norm(pred), norm(gold))
 
 
 def load_image(path, size=None, roi=None):

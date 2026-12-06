@@ -1,7 +1,6 @@
+from tools.publish_hf.utils import human_bytes, is_remote_folder, log
 
-from tools.publish_hf.utils import human_bytes, log
-
-from .plan import DATA_PREFIX, INVENTORY_NAME, is_remote_folder, is_stale_path, local_target_paths
+from .plan import DATA_PREFIX, INVENTORY_NAME, is_stale_path, local_target_paths
 
 EXIT_OK = 0
 EXIT_ERROR = 1

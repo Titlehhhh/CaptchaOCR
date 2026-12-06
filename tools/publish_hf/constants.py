@@ -1,11 +1,10 @@
-
 import sys
 from pathlib import Path
 
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
-    except (AttributeError, ValueError):  # pragma: no cover - экзотические потоки
+    except (AttributeError, ValueError):
         pass
 
 HERE = Path(__file__).resolve().parent.parent

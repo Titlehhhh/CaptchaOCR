@@ -56,7 +56,9 @@ def content_box(image, margin=0.1, min_side=0.5):
     pad = round(max(right - left, bottom - top) * margin)
     left, top = max(0, left - pad), max(0, top - pad)
     right, bottom = min(image.width, right + pad), min(image.height, bottom + pad)
-    side = min(max(right - left, bottom - top, image.width * min_side), min(image.width, image.height))
+    content_side = max(right - left, bottom - top, image.width * min_side)
+    available_side = min(image.width, image.height)
+    side = min(content_side, available_side)
     centre_x = (left + right) / 2
     centre_y = (top + bottom) / 2
     x0 = min(max(centre_x - side / 2, 0), image.width - side)

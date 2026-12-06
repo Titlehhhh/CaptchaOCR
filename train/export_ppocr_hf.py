@@ -32,7 +32,7 @@ def find_repo_root(start: str) -> str:
 def _from_cache(repo_id: str, filename: str):
     try:
         from huggingface_hub.constants import HF_HUB_CACHE
-    except Exception:  # pragma: no cover - very old huggingface_hub
+    except Exception:
         return None
     folder = "models--" + repo_id.replace("/", "--")
     snaps = os.path.join(HF_HUB_CACHE, folder, "snapshots")

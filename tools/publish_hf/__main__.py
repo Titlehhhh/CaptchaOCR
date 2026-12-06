@@ -7,7 +7,7 @@ if __name__ == "__main__":
         raise SystemExit(main())
     except SystemExit:
         raise
-    except KeyboardInterrupt:  # pragma: no cover
+    except KeyboardInterrupt:
         log("Прервано пользователем.")
         raise SystemExit(EXIT_ERROR)
     except Exception as exc:  # noqa: BLE001

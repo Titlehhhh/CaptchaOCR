@@ -1,18 +1,14 @@
-
 import argparse
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-try:
-    from .common import human_bytes, log, warn
-except ImportError:
-    import os as _os, sys as _sys
-    _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))))
-    from tools.parquet_export.common import human_bytes, log, warn
+from tools.publish_hf.auth import TOKEN_FILE, api_for, resolve_token
+from tools.publish_hf.utils import human_bytes_en as human_bytes, log, warn
+
 from .index import DatasetIndex, Sample, TREES, build_index
 from .shards import plan_shards, shard_name, write_shard
-from .hub import (EXIT_ERROR, EXIT_OK, api_for, resolve_token, upload, verify_remote)
+from .hub import EXIT_ERROR, EXIT_OK, upload, verify_remote
 from .card import build_readme
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -70,7 +66,7 @@ def print_plan(index: DatasetIndex, shards: list[list[Sample]], target_bytes: in
     if index.missing_png:
         log("")
         warn(f"{len(index.missing_png)} label rows reference a missing PNG, "
-             f"e.g. {index.missing_png[:3]}")
+             f"e.g. {index.missing_png[:3]}", "WARNING")
 
 
 def export(data_dir: Path, out_dir: Path, target_bytes: int,
@@ -166,16 +162,16 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_OK
 
     if args.verify:
-        token = resolve_token(args.token)
+        token = resolve_token(args.token, TOKEN_FILE)
         if not token:
-            warn("no HF token found; trying anonymous access (public repository)")
+            warn("no HF token found; trying anonymous access (public repository)", "WARNING")
         api = api_for(token)
         return verify_remote(api, args.repo_id, out_dir)
 
     if args.upload:
-        token = resolve_token(args.token)
+        token = resolve_token(args.token, TOKEN_FILE)
         if not token:
-            warn("no HF token found: set HF_TOKEN or pass --token")
+            warn("no HF token found: set HF_TOKEN or pass --token", "WARNING")
             return EXIT_NO_AUTH
         api = api_for(token)
         return upload(api, args.repo_id, out_dir, DEFAULT_DATA_DIR,
@@ -191,7 +187,7 @@ def run() -> int:
     except SystemExit:
         raise
     except Exception as exc:  # noqa: BLE001
-        warn(f"{type(exc).__name__}: {exc}")
+        warn(f"{type(exc).__name__}: {exc}", "WARNING")
         return EXIT_ERROR
 
 
