@@ -372,6 +372,49 @@ are identified by role, because the ids are not recorded anywhere in the reposit
   training agent's own measurements, carried over here as reported — they were **not** re-measured by
   the index agent (running the trainers is out of scope for the index work).
 
+### 3.2 Session 53 — 2026-12-06 — суб-агент `T-PPOCR-SIZES`
+
+**Задача:** ответить цифрами, держит ли PP-OCRv6_small (5.3M) качество PP-OCRv6_medium (19.1M)
+на нашей капче: (A) zero-shot по протоколу bench, (B) zero-shot по сплиту дообучения, (C)
+одностадийное дообучение small и контрольного medium одним рецептом + latency/VRAM.
+
+**Файлы, которые агент писал:** `reports/bench_models/ppocrv6-small.json`,
+`reports/bench_models/ppocrv6-tiny.json` (создаёт харнесс), `reports/TRAINING_PPOCR_V6_SIZES.md`,
+`train/runs/ppocrv6/{small_base,medium_base,small_stage1_v1,medium_stage1_v1}/**` (gitignored),
+`build/scratch/ppocr_sizes/**`, эта секция. `reports/bench_models/ppocrv6-medium.json` **не
+перезаписан** — архивный замер на 46 типах оставлен как есть; medium перезамерен на текущих 25
+типах в `build/scratch/ppocr_sizes/bench_current/`.
+
+**Результат:** все три стадии завершены, GPU-прогоны с кодом 0.
+* Дерево датасета на диске — **25 типов** (не 46), поэтому `reports/bench_models/*.json` от 22.10
+  (46 типов) с новыми числами несопоставимы. Zero-shot на одних 500 кадрах: medium median exact
+  0.3000 / micro 0.4260, small 0.2500 / 0.3860, tiny 0.0500 / 0.2880 (band, все 25 типов).
+  Ожидание «tiny = 0 везде на кириллице» не подтвердилось: tiny=0 на кириллических типах и
+  `LimboFilter/*`, но 0.35–0.90 на латинских/цифровых; кириллицы в словаре нет **и у small**.
+* Zero-shot на сплите (22 удержанных типа / 12 200): medium base median **0.7170** / micro 0.6076,
+  small base **0.6371** / 0.5442.
+* Дообучение (5 эпох, 3 250 шагов, один рецепт, `--expand-charset --train-frames`):
+  **small 38.9 мин, median 0.6925 / micro 0.5300 / CER 0.0754; medium 45.34 мин, median 0.8575 /
+  micro 0.6434 / CER 0.0279.** Small проигрывает **16.5 п.п. median exact** и ни на одном типе не
+  выигрывает значимо; провал — кириллица (`ru-symbols` −52 п.п.), `LimboFilter` (−33…−43),
+  `ProstoCaptcha` −27.5, `sonar/legacy` −26.6.
+* Inference (200 полос, batch 32): small 1.61 мс/кадр, medium 2.28 мс/кадр, tiny 0.90; VRAM
+  (torch alloc) 274.7 / 355.3 / 105.4 МБ. Batch 1 у всех ~40 мс (фиксированная ширина 320 px).
+* **Вердикт:** small качество medium **не держит**; брать его можно только ради 1.42× латентности
+  и 80 МБ памяти, и только если ошибка ~31 % на сплите приемлема, а кириллица не нужна (там он
+  проваливается почти полностью).
+
+**Проверено:** `result.json` обеих стадий содержат `config.model` = соответствующие safetensors и
+непустые `final`/`history`; `model_key` в bench-JSON совпадает с именем файла; ключевые числа
+(0.6925/0.53/0.2467 и 0.8575/0.6434/0.153) сверены grep'ом по `result.json`.
+
+**Сломано/расходится:** `tempfile.gettempdir()` у `.venv-gpu` python падает с `PermissionError`
+на `%TEMP%` — все прогоны шли с `TEMP`/`TMP` в `build/scratch/ppocr_sizes/tmp`; путь HF-кэша в
+брифе (`.cache\huggingface`) не существует, использован реальный `.hf-cache`. `finetune_ppocr.py`
+не умеет обучать tiny (другая архитектура головы) — tiny только в zero-shot.
+
+**Статус:** done.
+
 ---
 
 ## 4. Adding a row
