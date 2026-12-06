@@ -25,6 +25,7 @@ onnx==1.23.2
 safetensors==0.8.0
 numpy==2.5.4
 pillow==13.0.0
+pyarrow==26.0.0
 huggingface_hub==1.33.0
 txtcaptcha==0.1.0
 pyyaml==6.0.3
