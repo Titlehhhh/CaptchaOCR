@@ -4,12 +4,12 @@ import time
 
 import torch
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from captcha_crnn import (CaptchaDataset, CRNN, build_encoder, build_items, collate, CHARSET,
-                          find_types)
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+from paths import OUT, OUT_RU  # noqa: E402
+from train.captcha_crnn import (CaptchaDataset, CRNN, build_encoder, build_items,  # noqa: E402
+                                collate, CHARSET, find_types)
 
-REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-OUT_DIRS = [os.path.join(REPO, "dataset", "out"), os.path.join(REPO, "dataset", "out_ru")]
+OUT_DIRS = [OUT, OUT_RU]
 
 SCOPE = ["Archy-X/Krypton/map", "GalleryCaptcha/ru-web", "CaptchaVerifyZ/map", "JSH32/Minecaptcha/map",
          "haq/mapcha/map", "jSdCool/minecaptcha/text", "just-captcha/ProstoCaptcha/map",

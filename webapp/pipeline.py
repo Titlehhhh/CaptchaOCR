@@ -160,9 +160,7 @@ class App:
 
     def check_parity(self):
         try:
-            if TRAIN not in sys.path:
-                sys.path.insert(0, TRAIN)
-            import ppocr_data
+            from train import ppocr_data
             from PIL import Image
         except Exception as exc:
             return f"train/ppocr_data.py not importable ({type(exc).__name__})"

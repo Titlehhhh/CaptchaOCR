@@ -5,36 +5,20 @@ import sys
 
 import torch
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-DESCRIPTION = "evaluate an interpolation of several checkpoints"
-
-
-def find_root(start, levels=6):
-    d = os.path.abspath(start)
-    for _ in range(levels):
-        if os.path.isdir(os.path.join(d, "train")) and os.path.isdir(os.path.join(d, "dataset")):
-            return d
-        parent = os.path.dirname(d)
-        if parent == d:
-            break
-        d = parent
-
-    return os.path.dirname(HERE)
-
-
-ROOT = find_root(HERE)
-sys.path.insert(0, os.path.join(ROOT, "train"))
-
-from finetune_ppocr import (DEFAULT_MODEL, DEFAULT_VAL_TYPES, aggregate,  # noqa: E402
-                             build_split, evaluate, forward_logits, norm)
-from ppocr_data import (PPOCRDataset, Vocab, build_eval_items, collate,  # noqa: E402
-                         find_types, type_stats)
+from paths import OUT, OUT_RU, REPO as ROOT  # noqa: E402
+from train.finetune_ppocr import (DEFAULT_MODEL, DEFAULT_VAL_TYPES, aggregate,  # noqa: E402
+                                  build_split, evaluate, forward_logits, norm)
+from train.ppocr_data import (PPOCRDataset, Vocab, build_eval_items, collate,  # noqa: E402
+                              find_types, type_stats)
 
 from torch.utils.data import DataLoader  # noqa: E402
 
 ALPHAS = [0.0, 0.25, 0.4, 0.5, 0.6, 0.75, 1.0]
 DEFAULT_RUN_DIR = os.path.join(ROOT, "train", "run_ppocr", "big")
+
+DESCRIPTION = "evaluate an interpolation of several checkpoints"
 
 
 class A:
@@ -126,7 +110,7 @@ def main(argv=None) -> int:
     vocab = Vocab(char_list)
 
 
-    roots = [os.path.join(ROOT, "dataset", "out"), os.path.join(ROOT, "dataset", "out_ru")]
+    roots = [OUT, OUT_RU]
     types = find_types(roots)
     stats = {s["type"]: s for s in type_stats(types)}
     train_types, val_types, dropped, _ = build_split(A, vocab)

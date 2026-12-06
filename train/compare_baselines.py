@@ -4,13 +4,11 @@ import os
 import re
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from captcha_crnn import find_types, read_labels
-from eval_ckpt import BENCH_TYPES, evaluate, load_model
-from metrics import cer as raw_cer
-
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REPORTS = os.path.join(REPO, "reports")
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from paths import OUT, OUT_RU, REPORTS  # noqa: E402
+from train.captcha_crnn import find_types, read_labels  # noqa: E402
+from train.eval_ckpt import BENCH_TYPES, evaluate, load_model  # noqa: E402
+from train.metrics import cer as raw_cer  # noqa: E402
 
 BAND_TYPES = [t for t in BENCH_TYPES if t not in (
     "InstantlyMoist/Captcha/textcaptcha", "LagBug/XProtect/code", "LagBug/XProtect/map",
@@ -85,8 +83,8 @@ def main():
 
     if args.ckpt:
         model, cs, state = load_model(args.ckpt)
-        roots = [os.path.join(REPO, "dataset", "out"), os.path.join(REPO, "dataset", "out_ru")]
-        from captcha_crnn import build_items
+        roots = [OUT, OUT_RU]
+        from train.captcha_crnn import build_items
         types = [(t, d) for t, d, _r in find_types(roots, wanted=BENCH_TYPES)]
         items = build_items(types, limit_per_type=8)
         report, preds = evaluate(model, cs, items)

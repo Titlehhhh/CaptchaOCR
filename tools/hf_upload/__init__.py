@@ -1,11 +1,4 @@
-import os
-import sys
-
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-if REPO_ROOT not in sys.path:
-    sys.path.insert(0, REPO_ROOT)
-
-from tools.publish_hf.auth import api_for, require_token, whoami_name  # noqa: E402,F401
+from tools.publish_hf.auth import api_for, require_token, whoami_name  # noqa: F401
 from tools.publish_hf.cards import (agpl_note, dataset_card_values,  # noqa: E402,F401
                                     licence_summary_block, no_licence_note,
                                     render_dataset_license, render_template)

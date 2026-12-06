@@ -110,9 +110,7 @@ def write_repo(out_dir: str, cfg: dict, state: dict, charset: str) -> None:
 
 
 def export_onnx(out_dir: str, state: dict, cfg: dict, charset: str) -> str:
-    if TRAIN_DIR not in sys.path:
-        sys.path.insert(0, TRAIN_DIR)
-    from captcha_crnn import CRNN
+    from train.captcha_crnn import CRNN
 
     class Wrapper(nn.Module):
         def __init__(self, model):

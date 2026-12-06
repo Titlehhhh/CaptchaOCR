@@ -13,8 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-if HERE not in sys.path:
-    sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(HERE))
 
 import cropper                                          # noqa: F401  (re-exported)
 from backends import (CRNNBackend, DEFAULT_CHECKPOINT,  # noqa: F401

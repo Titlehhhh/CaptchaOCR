@@ -1,8 +1,9 @@
 import json, os, sys, time, traceback
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 from bench_hf import build_testset, norm, score, load_image, load_band
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from paths import results as result_path
 
 RESULTS = result_path("bench_results_others.json")

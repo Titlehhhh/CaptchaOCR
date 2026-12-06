@@ -1,12 +1,10 @@
 import json
 import os
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-TRAIN_DIR = os.path.dirname(os.path.dirname(HERE))
-REPO = os.path.dirname(TRAIN_DIR)
+from paths import OUT, OUT_RU, REPO
 
-DEFAULT_OUT_DIRS = [os.path.join(REPO, "dataset", "out"),
-                    os.path.join(REPO, "dataset", "out_ru")]
+TRAIN_DIR = os.path.join(REPO, "train")
+DEFAULT_OUT_DIRS = [OUT, OUT_RU]
 
 ENTRY_SCRIPT = os.path.join(TRAIN_DIR, "export_hf.py")
 

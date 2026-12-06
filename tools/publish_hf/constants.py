@@ -1,6 +1,8 @@
 import sys
 from pathlib import Path
 
+from paths import REPO
+
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -8,9 +10,7 @@ for _stream in (sys.stdout, sys.stderr):
         pass
 
 HERE = Path(__file__).resolve().parent.parent
-REPO_ROOT = HERE.parent
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
+REPO_ROOT = Path(REPO)
 
 EXIT_OK = 0
 EXIT_ERROR = 1

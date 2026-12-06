@@ -10,12 +10,13 @@ import time
 import numpy as np
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "train"))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from captcha_crnn import (CHARSET, CaptchaDataset, CRNN, build_encoder, build_items,  # noqa: E402
-                          cer, collate, find_types, read_labels)
+from train.captcha_crnn import (CHARSET, CaptchaDataset, CRNN, build_encoder, build_items,  # noqa: E402
+                                cer, collate, find_types, read_labels)
 
-OUT_DIRS = [os.path.join(REPO, "dataset", "out"), os.path.join(REPO, "dataset", "out_ru")]
+from paths import OUT, OUT_RU
+OUT_DIRS = [OUT, OUT_RU]
 
 
 TRAINED_TYPES = [

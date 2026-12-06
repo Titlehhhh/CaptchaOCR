@@ -4,11 +4,11 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from captcha_crnn import CaptchaDataset, find_types, read_labels
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+from paths import OUT, OUT_RU  # noqa: E402
+from train.captcha_crnn import CaptchaDataset, find_types, read_labels  # noqa: E402
 
-REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-OUT_DIRS = [os.path.join(REPO, "dataset", "out"), os.path.join(REPO, "dataset", "out_ru")]
+OUT_DIRS = [OUT, OUT_RU]
 
 BG = (24, 24, 28)
 FG = (235, 235, 235)

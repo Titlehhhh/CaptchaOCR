@@ -3,6 +3,7 @@ import json
 import sys
 from pathlib import Path
 
+from paths import REPO
 from tools.publish_hf.auth import TOKEN_FILE, api_for, resolve_token, whoami_name
 from tools.publish_hf.cards import render_dataset_license
 from tools.publish_hf.dataset import build_inventory
@@ -30,7 +31,7 @@ GITATTRIBUTES_FALLBACK = (
     "*.json text eol=lf\n"
 )
 
-REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+REPO_ROOT = Path(REPO)
 
 
 

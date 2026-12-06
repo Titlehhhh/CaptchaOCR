@@ -3,6 +3,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from paths import REPO
 from tools.publish_hf.auth import TOKEN_FILE, api_for, resolve_token
 from tools.publish_hf.utils import human_bytes_en as human_bytes, log, warn
 
@@ -11,7 +12,7 @@ from .shards import plan_shards, shard_name, write_shard
 from .hub import EXIT_ERROR, EXIT_OK, upload, verify_remote
 from .card import build_readme
 
-REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+REPO_ROOT = Path(REPO)
 DEFAULT_DATA_DIR = REPO_ROOT / "dataset"
 DEFAULT_OUT_DIR = REPO_ROOT / "build" / "parquet"
 DEFAULT_REPO_ID = "Titlehhhh/captchaocr-dataset"

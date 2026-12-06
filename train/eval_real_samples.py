@@ -7,16 +7,11 @@ import sys
 import torch
 from torch.utils.data import DataLoader
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
-WEBAPP = os.path.join(ROOT, "webapp")
-if HERE not in sys.path:
-    sys.path.insert(0, HERE)
-if WEBAPP not in sys.path:
-    sys.path.insert(0, WEBAPP)
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from ppocr_core import aggregate, evaluate  # noqa: E402
-from ppocr_data import PPOCRDataset, build_eval_items, collate, find_types  # noqa: E402
+from paths import OUT, OUT_RU, REPO as ROOT  # noqa: E402
+from train.ppocr_core import aggregate, evaluate  # noqa: E402
+from train.ppocr_data import PPOCRDataset, build_eval_items, collate, find_types  # noqa: E402
 
 DEFAULT_REAL_DIR = os.path.join(ROOT, "samples", "candymine", "real")
 DEFAULT_OLD_TYPES = [
@@ -173,8 +168,7 @@ def main():
         report["real_cropper"] = {"summary": real_summary(results), "items": results}
         print_real("REAL production cropper", results)
 
-    types = find_types([os.path.join(ROOT, "dataset", "out"),
-                        os.path.join(ROOT, "dataset", "out_ru")])
+    types = find_types([OUT, OUT_RU])
     by_id = dict(types)
 
     for key, wanted in (("old_types", args.old_types), ("new_types", args.new_types)):

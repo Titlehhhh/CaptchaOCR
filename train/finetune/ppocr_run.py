@@ -8,7 +8,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch.utils.data import DataLoader
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from paths import OUT, OUT_RU, REPO as ROOT
 
 from .common import (DEFAULT_VAL_TYPES, open_log, pick_device,  # noqa: E402
                      runtime_block, seed_everything)
@@ -18,7 +18,7 @@ from .ppocr_data import PPOCRDataset, Vocab, build_eval_items, build_items, coll
 from .ppocr_data import find_types, read_labels  # noqa: E402
 
 
-def main():
+def build_parser():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default=DEFAULT_MODEL)
     ap.add_argument("--epochs", type=int, default=30)
@@ -71,21 +71,39 @@ def main():
     ap.add_argument("--zero-step", action="store_true", help="only measure the pretrained model")
     ap.add_argument("--eval-only", action="store_true")
     ap.add_argument("--device", default="auto")
-    args = ap.parse_args()
+    return ap
 
+
+def prepare_run(args):
     t_start = time.time()
     seed_everything(args.seed)
-
     device = pick_device(args.device)
     out_dir = args.out if os.path.isabs(args.out) else os.path.join(ROOT, args.out)
     ckpt_dir = os.path.join(out_dir, "ckpt")
     os.makedirs(ckpt_dir, exist_ok=True)
     log, log_f = open_log(out_dir)
-
     log(f"=== PP-OCRv6 fine-tune === {time.strftime('%Y-%m-%d %H:%M:%S')}")
     log(f"args: {vars(args)}")
     log(f"device: {device}  torch {torch.__version__}")
+    return t_start, device, out_dir, ckpt_dir, log, log_f
 
+
+def apply_init_weights(model, args, log):
+    init_ck = torch.load(args.init_from, map_location="cpu", weights_only=False)
+    init_w = init_ck["model"].get("head.head.weight")
+    if init_w is not None:
+        old_head = model.head.head
+        if init_w.shape[0] != old_head.out_features:
+            grown = nn.Linear(old_head.in_features, init_w.shape[0], bias=True)
+            model.head.head = grown
+    model.load_state_dict(init_ck["model"])
+    ckpt_char_list = init_ck.get("character_list")
+    log(f"initialised the weights from {args.init_from} "
+        f"(epoch={init_ck.get('epoch')} step={init_ck.get('step')})")
+    return ckpt_char_list
+
+
+def load_model(args, log):
     from transformers import PPOCRV6SmallRecForTextRecognition, __version__ as tfm_version
 
     model = PPOCRV6SmallRecForTextRecognition.from_pretrained(args.model)
@@ -97,19 +115,48 @@ def main():
 
     ckpt_char_list = None
     if args.init_from:
-        init_ck = torch.load(args.init_from, map_location="cpu", weights_only=False)
-        init_w = init_ck["model"].get("head.head.weight")
-        if init_w is not None:
-            old_head = model.head.head
-            if init_w.shape[0] != old_head.out_features:
-                grown = nn.Linear(old_head.in_features, init_w.shape[0], bias=True)
-                model.head.head = grown
-        model.load_state_dict(init_ck["model"])
-        ckpt_char_list = init_ck.get("character_list")
-        log(f"initialised the weights from {args.init_from} "
-            f"(epoch={init_ck.get('epoch')} step={init_ck.get('step')})")
+        ckpt_char_list = apply_init_weights(model, args, log)
+    return model, n_params, tfm_version, ckpt_char_list
 
+
+def expand_charset(model, args, vocab, log):
+    missing_chars = set()
+    for _tid, directory in find_types([OUT, OUT_RU]):
+        for row in read_labels(directory):
+            text = row.get("text") or row.get("answer") or ""
+            missing_chars.update(ch for ch in text if ch not in vocab.table)
+    added_chars = sorted(missing_chars)
+    k_added = len(added_chars)
+    log(f"--expand-charset: {k_added} characters missing from the dictionary: "
+        + " ".join(repr(ch) for ch in added_chars))
+    if not k_added:
+        return vocab
+
+    vocab = Vocab.from_extended(vocab.character_list, added_chars)
+    log(f"--expand-charset: dictionary extended to {len(vocab)} classes")
+    old_head = model.head.head
+    new_head = nn.Linear(old_head.in_features, old_head.out_features + k_added, bias=True)
+    with torch.no_grad():
+        new_head.weight.copy_(torch.cat(
+            [old_head.weight, torch.zeros((k_added, old_head.in_features),
+                                          dtype=old_head.weight.dtype)], dim=0))
+        new_head.bias.copy_(torch.cat(
+            [old_head.bias, torch.zeros((k_added,), dtype=old_head.bias.dtype)]))
+        mean_row = new_head.weight[:old_head.out_features].mean(dim=0, keepdim=True)
+        gen = torch.Generator()
+        gen.manual_seed(int(args.seed))
+        noise = torch.randn((k_added, old_head.in_features), generator=gen,
+                            dtype=old_head.weight.dtype) * 0.02
+        new_head.weight[old_head.out_features:] = mean_row + noise
+        new_head.bias[old_head.out_features:] = 0.0
+    model.head.head = new_head
+    log(f"--expand-charset: head output layer replaced, now {new_head.out_features} classes")
+    return vocab
+
+
+def load_vocab(args, model, ckpt_char_list, log):
     from huggingface_hub import hf_hub_download
+
     proc_path = hf_hub_download(args.model, "preprocessor_config.json")
     proc = json.load(open(proc_path, encoding="utf-8"))
     vocab = Vocab(proc["character_list"])
@@ -121,65 +168,72 @@ def main():
         f"max_image_width={proc.get('max_image_width')} "
         f"normalisation={args.norm} glyph_scale={args.glyph_scale} bgr=True")
 
-    added_chars = []
     if args.expand_charset:
-        missing_chars = set()
-        for _tid, directory in find_types([os.path.join(ROOT, "dataset", "out"),
-                                           os.path.join(ROOT, "dataset", "out_ru")]):
-            for r in read_labels(directory):
-                text = r.get("text") or r.get("answer") or ""
-                missing_chars.update(ch for ch in text if ch not in vocab.table)
-        added_chars = sorted(missing_chars)
-        k_added = len(added_chars)
-        log(f"--expand-charset: {k_added} characters missing from the dictionary: "
-            + " ".join(repr(ch) for ch in added_chars))
-        if k_added:
-            vocab = Vocab.from_extended(vocab.character_list, added_chars)
-            log(f"--expand-charset: dictionary extended to {len(vocab)} classes")
-            old_head = model.head.head
-            new_head = nn.Linear(old_head.in_features, old_head.out_features + k_added, bias=True)
-            with torch.no_grad():
-                new_head.weight.copy_(torch.cat(
-                    [old_head.weight, torch.zeros((k_added, old_head.in_features),
-                                                  dtype=old_head.weight.dtype)], dim=0))
-                new_head.bias.copy_(torch.cat(
-                    [old_head.bias, torch.zeros((k_added,), dtype=old_head.bias.dtype)]))
-                mean_row = new_head.weight[:old_head.out_features].mean(dim=0, keepdim=True)
-                gen = torch.Generator()
-                gen.manual_seed(int(args.seed))
-                noise = torch.randn((k_added, old_head.in_features), generator=gen,
-                                    dtype=old_head.weight.dtype) * 0.02
-                new_head.weight[old_head.out_features:] = mean_row + noise
-                new_head.bias[old_head.out_features:] = 0.0
-            model.head.head = new_head
-            log(f"--expand-charset: head output layer replaced, now {new_head.out_features} classes")
+        vocab = expand_charset(model, args, vocab, log)
     save_char_list = bool(args.expand_charset) or ckpt_char_list is not None
+    return vocab, save_char_list
 
-    if args.freeze_stages > 0:
-        backbone = model.model.backbone.encoder
-        frozen = [backbone.convolution] + list(backbone.blocks[:args.freeze_stages])
-        n_frozen = 0
-        for module in frozen:
-            for param in module.parameters():
-                param.requires_grad = False
-                n_frozen += param.numel()
-        n_total = sum(p.numel() for p in model.parameters())
-        log(f"--freeze-stages {args.freeze_stages}: frozen {n_frozen} of {n_total} parameters "
-            f"(stem + blocks 0..{args.freeze_stages - 1})")
 
+def freeze_backbone(model, args, log):
+    if args.freeze_stages <= 0:
+        return
+    backbone = model.model.backbone.encoder
+    frozen = [backbone.convolution] + list(backbone.blocks[:args.freeze_stages])
+    n_frozen = 0
+    for module in frozen:
+        for param in module.parameters():
+            param.requires_grad = False
+            n_frozen += param.numel()
+    n_total = sum(p.numel() for p in model.parameters())
+    log(f"--freeze-stages {args.freeze_stages}: frozen {n_frozen} of {n_total} parameters "
+        f"(stem + blocks 0..{args.freeze_stages - 1})")
+
+
+def split_training_samples(args, train_items, log):
+    heldout_items = []
+    heldout_per_type = {}
+    if not args.holdout_per_type or args.holdout_per_type <= 0:
+        return train_items, heldout_items, heldout_per_type
+
+    n = args.holdout_per_type
+    by_type = {}
+    for item in train_items:
+        by_type.setdefault(item["type"], []).append(item)
+    kept = []
+    for type_id, items in by_type.items():
+        held = items[:n]
+        kept.extend(items[n:])
+        heldout_per_type[type_id] = len(held)
+        heldout_items.extend(dict(item, has_roi=bool(item["roi"])) for item in held)
+    train_items = kept
+    short = {t: k for t, k in heldout_per_type.items() if k < n}
+    log(f"HELD-OUT samples (first {n} per type): {len(heldout_items)} items over "
+        f"{len(heldout_per_type)} types")
+    for type_id in sorted(heldout_per_type):
+        log(f"   {type_id:48s} held-out={heldout_per_type[type_id]:4d} "
+            f"train={len(by_type[type_id]) - heldout_per_type[type_id]:4d} "
+            f"of {len(by_type[type_id])}")
+    if short:
+        log(f"   WARNING: {len(short)} types had fewer than {n} items to hold out: "
+            + ", ".join(sorted(short)))
+    return train_items, heldout_items, heldout_per_type
+
+
+def build_split_lists(args, vocab, log):
     train_types, val_types, dropped, stats = build_split(args, vocab)
     if args.include_types:
         train_types = [t for t in train_types if any(p in t[0] for p in args.include_types)]
     log("")
     log(f"TRAIN types ({len(train_types)}):")
-    for tid, _ in train_types:
-        log(f"   {tid:48s} n={stats[tid]['n_roi']:4d} alphabet={stats[tid]['alphabet'][:40]}")
+    for type_id, _ in train_types:
+        log(f"   {type_id:48s} n={stats[type_id]['n_roi']:4d} "
+            f"alphabet={stats[type_id]['alphabet'][:40]}")
     log(f"HELD-OUT types ({len(val_types)}):")
-    for tid, _ in val_types:
-        log(f"   {tid:48s} n={stats[tid]['n']:4d} with band={stats[tid]['n_roi']}")
+    for type_id, _ in val_types:
+        log(f"   {type_id:48s} n={stats[type_id]['n']:4d} with band={stats[type_id]['n_roi']}")
     log(f"DROPPED types ({len(dropped)}):")
-    for tid, why in dropped:
-        log(f"   {tid:48s} {why}")
+    for type_id, why in dropped:
+        log(f"   {type_id:48s} {why}")
     log("")
 
     frame_types = [(t, d) for t, d in train_types if stats[t]["n_roi"] == 0]
@@ -191,30 +245,8 @@ def main():
         log(f"--train-frames: {len(frame_types)} band-less types trained as full frames: "
             + ", ".join(t for t, _ in frame_types))
 
-    heldout_items = []
-    heldout_per_type = {}
-    if args.holdout_per_type and args.holdout_per_type > 0:
-        n = args.holdout_per_type
-        by_type = {}
-        for it in train_items:
-            by_type.setdefault(it["type"], []).append(it)
-        kept = []
-        for t, lst in by_type.items():
-            held = lst[:n]
-            kept.extend(lst[n:])
-            heldout_per_type[t] = len(held)
-            heldout_items.extend(dict(it, has_roi=bool(it["roi"])) for it in held)
-        train_items = kept
-        short = {t: k for t, k in heldout_per_type.items() if k < n}
-        log(f"HELD-OUT samples (first {n} per type): {len(heldout_items)} items over "
-            f"{len(heldout_per_type)} types")
-        for t in sorted(heldout_per_type):
-            log(f"   {t:48s} held-out={heldout_per_type[t]:4d} "
-                f"train={len(by_type[t]) - heldout_per_type[t]:4d} "
-                f"of {len(by_type[t])}")
-        if short:
-            log(f"   WARNING: {len(short)} types had fewer than {n} items to hold out: "
-                + ", ".join(sorted(short)))
+    train_items, heldout_items, heldout_per_type = split_training_samples(
+        args, train_items, log)
 
     eval_types = val_types
     if args.eval_types:
@@ -222,9 +254,9 @@ def main():
         eval_types = [(t, d) for t, d in (val_types + train_types) if t in wanted]
     eval_items = build_eval_items(eval_types, limit_per_type=args.limit_per_type,
                                   no_roi_mode=args.no_roi_mode) + heldout_items
-    eval_sample_types = sorted({it["type"] for it in eval_items})
+    eval_sample_types = sorted({item["type"] for item in eval_items})
     heldout_type_ids = {t for t, _ in eval_types} | set(heldout_per_type)
-    val_items = [it for it in eval_items if it["type"] in heldout_type_ids]
+    val_items = [item for item in eval_items if item["type"] in heldout_type_ids]
     log(f"train items: {len(train_items)}   eval items: {len(eval_items)}   "
         f"held-out items: {len(val_items)}")
     log(f"eval covers {len(eval_sample_types)} types "
@@ -234,39 +266,54 @@ def main():
     log(f"held-out aggregate: {len(heldout_type_ids)} types "
         f"(of which on eval loader: {len(val_items)})")
 
-    ds_kw = dict(vocab=vocab, norm=args.norm, glyph_scale=args.glyph_scale)
+    return {
+        "train_items": train_items,
+        "eval_items": eval_items,
+        "val_items": val_items,
+        "val_types": val_types,
+        "train_types": train_types,
+        "frame_types": frame_types,
+        "dropped": dropped,
+        "heldout_type_ids": heldout_type_ids,
+        "heldout_per_type": heldout_per_type,
+    }
+
+
+def build_loaders(args, vocab, train_items, eval_items):
+    dataset_kw = dict(vocab=vocab, norm=args.norm, glyph_scale=args.glyph_scale)
     train_ds = PPOCRDataset(train_items, augment=not args.no_augment, seed=args.seed,
-                            augment_strong=args.augment_strong, **ds_kw)
-    eval_ds = PPOCRDataset(eval_items, augment=False, **ds_kw)
+                            augment_strong=args.augment_strong, **dataset_kw)
+    eval_ds = PPOCRDataset(eval_items, augment=False, **dataset_kw)
 
     loader_kw = dict(num_workers=args.workers, pin_memory=True, collate_fn=collate,
                      persistent_workers=args.workers > 0)
     train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True,
                               drop_last=False, **loader_kw)
     eval_loader = DataLoader(eval_ds, batch_size=args.batch_size, shuffle=False, **loader_kw)
+    return train_loader, eval_loader
 
-    model.to(device)
-    model.train()
 
-    zero = None
-    if not args.eval_only or args.zero_step:
-        t0 = time.time()
-        per_type = evaluate(model, eval_loader, vocab, device, amp=not args.no_amp)
-        zero = {"per_type": per_type,
-                "held_out": aggregate({t: v for t, v in per_type.items()
-                                       if t in heldout_type_ids}),
-                "all": aggregate(per_type),
-                "seconds": round(time.time() - t0, 1)}
-        print_per_type(per_type, "ZERO STEP (pretrained, before any training)")
-        log(f"zero step: {zero['seconds']}s  held-out median exact="
-            f"{zero['held_out']['exact_match_median']} cer={zero['held_out']['cer_median']}")
+def evaluate_held_out(model, eval_loader, vocab, device, args, heldout_type_ids):
+    per_type = evaluate(model, eval_loader, vocab, device, amp=not args.no_amp)
+    val_per = {t: v for t, v in per_type.items() if t in heldout_type_ids}
+    return per_type, val_per, aggregate(val_per)
 
-    if args.zero_step and not args.eval_only:
-        json.dump({"zero_step": zero}, open(os.path.join(out_dir, "zero_step.json"), "w",
-                                            encoding="utf-8"), ensure_ascii=False, indent=1)
-        log("zero step only - stopping.")
-        return
 
+def run_zero_step(model, eval_loader, vocab, device, args, heldout_type_ids, log):
+    t0 = time.time()
+    per_type, _val_per, held_out = evaluate_held_out(
+        model, eval_loader, vocab, device, args, heldout_type_ids)
+    zero = {"per_type": per_type,
+            "held_out": held_out,
+            "all": aggregate(per_type),
+            "seconds": round(time.time() - t0, 1)}
+    print_per_type(per_type, "ZERO STEP (pretrained, before any training)")
+    log(f"zero step: {zero['seconds']}s  held-out median exact="
+        f"{zero['held_out']['exact_match_median']} cer={zero['held_out']['cer_median']}")
+    return zero
+
+
+def build_training(args, model, train_loader, device, vocab):
     backbone_params = list(model.model.parameters())
     head_params = list(model.head.parameters())
     optimizer = torch.optim.AdamW(
@@ -281,128 +328,128 @@ def main():
     scaler = torch.amp.GradScaler("cuda", enabled=not args.no_amp and device.type == "cuda")
     ctc = nn.CTCLoss(blank=vocab.blank, zero_infinity=True)
     ctc_raw = nn.CTCLoss(blank=vocab.blank, zero_infinity=False)
+    return {
+        "optimizer": optimizer,
+        "sched": sched,
+        "scaler": scaler,
+        "ctc": ctc,
+        "ctc_raw": ctc_raw,
+        "steps_per_epoch": steps_per_epoch,
+        "total_steps": total_steps,
+    }
 
+
+def resume_from_checkpoint(args, model, training, ckpt_dir, vocab, log):
     start_epoch = 0
     global_step = 0
-    if args.resume:
-        cks = sorted([f for f in os.listdir(ckpt_dir)
-                      if (f.startswith("step_") or f == "final.pt") and f.endswith(".pt")])
-        if cks:
-            ck = torch.load(os.path.join(ckpt_dir, cks[-1]), map_location="cpu", weights_only=False)
-            if ck.get("character_list"):
-                vocab = Vocab(ck["character_list"])
-                log(f"dictionary from checkpoint {cks[-1]} 'character_list': {len(vocab)} classes")
-            model.load_state_dict(ck["model"])
-            optimizer.load_state_dict(ck["optimizer"])
-            sched.load_state_dict(ck["sched"])
-            scaler.load_state_dict(ck["scaler"])
-            start_epoch = ck["epoch"] + 1
-            global_step = ck["step"]
-            log(f"resumed from {cks[-1]} (epoch {start_epoch}, step {global_step})")
-        else:
-            log(f"--resume: no checkpoint in {ckpt_dir}, starting from the pretrained model")
+    if not args.resume:
+        return start_epoch, global_step, vocab
 
-    log(f"training: {args.epochs} epochs x {steps_per_epoch} steps = {total_steps} steps, "
-        f"lr={args.lr}/{args.head_lr}, batch={args.batch_size}, amp={not args.no_amp}")
-    best = {"score": -1.0, "epoch": -1, "step": -1}
-    history = []
-    infeasible = 0
-    step_times = []
-    img_times = []
+    cks = sorted([f for f in os.listdir(ckpt_dir)
+                  if (f.startswith("step_") or f == "final.pt") and f.endswith(".pt")])
+    if not cks:
+        log(f"--resume: no checkpoint in {ckpt_dir}, starting from the pretrained model")
+        return start_epoch, global_step, vocab
+
+    ck = torch.load(os.path.join(ckpt_dir, cks[-1]), map_location="cpu", weights_only=False)
+    if ck.get("character_list"):
+        vocab = Vocab(ck["character_list"])
+        log(f"dictionary from checkpoint {cks[-1]} 'character_list': {len(vocab)} classes")
+    model.load_state_dict(ck["model"])
+    training["optimizer"].load_state_dict(ck["optimizer"])
+    training["sched"].load_state_dict(ck["sched"])
+    training["scaler"].load_state_dict(ck["scaler"])
+    start_epoch = ck["epoch"] + 1
+    global_step = ck["step"]
+    log(f"resumed from {cks[-1]} (epoch {start_epoch}, step {global_step})")
+    return start_epoch, global_step, vocab
+
+
+def checkpoint_payload(model, training, epoch, step, args, vocab, save_char_list):
+    payload = {
+        "model": model.state_dict(),
+        "epoch": epoch,
+        "step": step,
+        "args": vars(args),
+    }
+    if save_char_list:
+        payload["character_list"] = list(vocab.character_list)
+    return payload
+
+
+def save_step_checkpoint(model, training, epoch, step, args, vocab, save_char_list, ckpt_dir):
+    payload = checkpoint_payload(model, training, epoch, step, args, vocab, save_char_list)
+    payload["optimizer"] = training["optimizer"].state_dict()
+    payload["sched"] = training["sched"].state_dict()
+    payload["scaler"] = training["scaler"].state_dict()
+    path = os.path.join(ckpt_dir, f"step_{step:06d}.pt")
+    torch.save(payload, path)
+
+
+def train_one_epoch(epoch, model, train_loader, device, args, training, state,
+                    ckpt_dir, vocab, save_char_list, t_start, log):
+    optimizer = training["optimizer"]
+    sched = training["sched"]
+    scaler = training["scaler"]
+    ctc = training["ctc"]
+    ctc_raw = training["ctc_raw"]
+    total_steps = training["total_steps"]
+
+    t_ep = time.time()
+    running = 0.0
+    nb = 0
     stop = False
-    last_epoch = start_epoch - 1
-
-    for epoch in range(start_epoch, args.epochs):
-        t_ep = time.time()
-        last_epoch = epoch
-        running, nb = 0.0, 0
-        for batch in train_loader:
-            px = batch["images"].to(device, non_blocking=True)
-            labels = batch["labels"].to(device, non_blocking=True)
-            lengths = batch["lengths"].to(device, non_blocking=True)
-            bs = px.shape[0]
-            t0 = time.time()
-            with torch.autocast("cuda", dtype=torch.float16,
-                                 enabled=not args.no_amp and device.type == "cuda"):
-                logits = forward_logits(model, px)
-            logp = F.log_softmax(logits.float(), dim=-1).permute(1, 0, 2)
-            t_steps = logp.shape[0]
-            input_lengths = torch.full((bs,), t_steps, dtype=torch.long, device=device)
-            loss = ctc(logp, labels, input_lengths, lengths)
-            with torch.no_grad():
-                raw = ctc_raw(logp, labels, input_lengths, lengths)
-            infeasible += int((raw == float("inf")).any().item())
-            optimizer.zero_grad(set_to_none=True)
-            scaler.scale(loss).backward()
-            scaler.unscale_(optimizer)
-            torch.nn.utils.clip_grad_norm_(model.parameters(), args.grad_clip)
-            scale_before = scaler.get_scale()
-            scaler.step(optimizer)
-            scaler.update()
-            if scaler.get_scale() >= scale_before:
-                sched.step()
-            global_step += 1
-            running += float(loss.item())
-            nb += 1
-            step_times.append(time.time() - t0)
-            img_times.append(bs)
-            if global_step % 20 == 0:
-                el = time.time() - t_ep
-                log(f"  epoch {epoch} step {global_step}/{total_steps} loss={running/max(nb,1):.4f} "
-                    f"lr={sched.get_last_lr()[0]:.2e} {el:.1f}s "
-                    f"img/s={sum(img_times)/max(sum(step_times),1e-9):.1f}")
-            if global_step % args.save_every == 0:
-                ckpt = {"model": model.state_dict(), "optimizer": optimizer.state_dict(),
-                        "sched": sched.state_dict(), "scaler": scaler.state_dict(),
-                        "epoch": epoch, "step": global_step, "args": vars(args)}
-                if save_char_list:
-                    ckpt["character_list"] = list(vocab.character_list)
-                torch.save(ckpt, os.path.join(ckpt_dir, f"step_{global_step:06d}.pt"))
-            if args.max_minutes and (time.time() - t_start) / 60.0 > args.max_minutes:
-                log(f"  time budget reached ({args.max_minutes} min) - stopping")
-                stop = True
-                break
-
-        ep_time = time.time() - t_ep
-        avg_loss = running / max(nb, 1)
-        ips = sum(img_times) / max(sum(step_times), 1e-9)
-        log(f"epoch {epoch}: loss={avg_loss:.4f}  {ep_time:.1f}s  {ips:.1f} img/s  "
-            f"step={step_times[-1]*1000 if step_times else 0:.0f}ms")
-
-        last = (epoch == args.epochs - 1) or stop or (epoch + 1) % args.eval_every == 0
-        if last:
-            per_type = evaluate(model, eval_loader, vocab, device, amp=not args.no_amp)
-            val_per = {t: v for t, v in per_type.items() if t in heldout_type_ids}
-            agg = aggregate(val_per)
-            print_per_type(per_type, f"EPOCH {epoch} (held-out types are the {len(val_per)} marked ones)")
-            log(f"epoch {epoch}: held-out median exact={agg['exact_match_median']} "
-                f"cer={agg['cer_median']}  micro exact={agg['exact_match_micro']}")
-            history.append({"epoch": epoch, "step": global_step, "loss": round(avg_loss, 5),
-                            "held_out": agg, "per_type": per_type,
-                            "epoch_seconds": round(ep_time, 1)})
-            score = agg["exact_match_median"] or 0.0
-            if score > best["score"]:
-                best = {"score": score, "epoch": epoch, "step": global_step}
-                best_state = {"model": model.state_dict(), "epoch": epoch, "step": global_step,
-                              "args": vars(args)}
-                if save_char_list:
-                    best_state["character_list"] = list(vocab.character_list)
-                torch.save(best_state, os.path.join(out_dir, "best.pt"))
-                log(f"  new best held-out median exact={score} -> {out_dir}/best.pt")
-        if stop:
+    for batch in train_loader:
+        px = batch["images"].to(device, non_blocking=True)
+        labels = batch["labels"].to(device, non_blocking=True)
+        lengths = batch["lengths"].to(device, non_blocking=True)
+        bs = px.shape[0]
+        t0 = time.time()
+        with torch.autocast("cuda", dtype=torch.float16,
+                            enabled=not args.no_amp and device.type == "cuda"):
+            logits = forward_logits(model, px)
+        logp = F.log_softmax(logits.float(), dim=-1).permute(1, 0, 2)
+        t_steps = logp.shape[0]
+        input_lengths = torch.full((bs,), t_steps, dtype=torch.long, device=device)
+        loss = ctc(logp, labels, input_lengths, lengths)
+        with torch.no_grad():
+            raw = ctc_raw(logp, labels, input_lengths, lengths)
+        state["infeasible"] += int((raw == float("inf")).any().item())
+        optimizer.zero_grad(set_to_none=True)
+        scaler.scale(loss).backward()
+        scaler.unscale_(optimizer)
+        torch.nn.utils.clip_grad_norm_(model.parameters(), args.grad_clip)
+        scale_before = scaler.get_scale()
+        scaler.step(optimizer)
+        scaler.update()
+        if scaler.get_scale() >= scale_before:
+            sched.step()
+        state["global_step"] += 1
+        running += float(loss.item())
+        nb += 1
+        state["step_times"].append(time.time() - t0)
+        state["img_times"].append(bs)
+        global_step = state["global_step"]
+        if global_step % 20 == 0:
+            elapsed = time.time() - t_ep
+            log(f"  epoch {epoch} step {global_step}/{total_steps} "
+                f"loss={running / max(nb, 1):.4f} "
+                f"lr={sched.get_last_lr()[0]:.2e} {elapsed:.1f}s "
+                f"img/s={sum(state['img_times']) / max(sum(state['step_times']), 1e-9):.1f}")
+        if global_step % args.save_every == 0:
+            save_step_checkpoint(model, training, epoch, global_step, args, vocab,
+                                 save_char_list, ckpt_dir)
+        if args.max_minutes and (time.time() - t_start) / 60.0 > args.max_minutes:
+            log(f"  time budget reached ({args.max_minutes} min) - stopping")
+            stop = True
             break
 
-    final_state = {"model": model.state_dict(), "optimizer": optimizer.state_dict(),
-                   "sched": sched.state_dict(), "scaler": scaler.state_dict(),
-                   "epoch": last_epoch, "step": global_step,
-                   "args": vars(args)}
-    if save_char_list:
-        final_state["character_list"] = list(vocab.character_list)
-    torch.save(final_state, os.path.join(ckpt_dir, "final.pt"))
-    log(f"resumable checkpoint written: {ckpt_dir}/final.pt (epoch {final_state['epoch']}, "
-        f"step {final_state['step']})")
+    ep_time = time.time() - t_ep
+    avg_loss = running / max(nb, 1)
+    return avg_loss, ep_time, stop
 
-    final = None
+
+def final_evaluation(model, eval_loader, vocab, device, args, out_dir, heldout_type_ids, log):
     best_path = os.path.join(out_dir, "best.pt")
     if os.path.isfile(best_path):
         ck = torch.load(best_path, map_location="cpu", weights_only=False)
@@ -410,38 +457,144 @@ def main():
             vocab = Vocab(ck["character_list"])
             log(f"dictionary from checkpoint {best_path} 'character_list': {len(vocab)} classes")
         model.load_state_dict(ck["model"])
-        per_type = evaluate(model, eval_loader, vocab, device, amp=not args.no_amp)
-        val_per = {t: v for t, v in per_type.items() if t in heldout_type_ids}
-        final = {"per_type": per_type, "held_out": aggregate(val_per),
-                 "all": aggregate(per_type), "epoch": ck["epoch"], "step": ck["step"]}
+        per_type, _val_per, held_out = evaluate_held_out(
+            model, eval_loader, vocab, device, args, heldout_type_ids)
+        final = {"per_type": per_type, "held_out": held_out, "all": aggregate(per_type),
+                 "epoch": ck["epoch"], "step": ck["step"]}
         print_per_type(per_type, f"FINAL (best checkpoint, epoch {ck['epoch']})")
-    else:
-        per_type = evaluate(model, eval_loader, vocab, device, amp=not args.no_amp)
-        val_per = {t: v for t, v in per_type.items() if t in heldout_type_ids}
-        final = {"per_type": per_type, "held_out": aggregate(val_per),
-                 "all": aggregate(per_type), "epoch": None, "step": None}
-        print_per_type(per_type, "FINAL (last epoch, no best checkpoint)")
+        return final, vocab
 
-    result = {
+    per_type, _val_per, held_out = evaluate_held_out(
+        model, eval_loader, vocab, device, args, heldout_type_ids)
+    final = {"per_type": per_type, "held_out": held_out, "all": aggregate(per_type),
+             "epoch": None, "step": None}
+    print_per_type(per_type, "FINAL (last epoch, no best checkpoint)")
+    return final, vocab
+
+
+def train(args, model, train_loader, eval_loader, vocab, device, out_dir, ckpt_dir,
+          heldout_type_ids, save_char_list, t_start, log):
+    training = build_training(args, model, train_loader, device, vocab)
+    start_epoch, global_step, vocab = resume_from_checkpoint(
+        args, model, training, ckpt_dir, vocab, log)
+
+    log(f"training: {args.epochs} epochs x {training['steps_per_epoch']} steps = "
+        f"{training['total_steps']} steps, "
+        f"lr={args.lr}/{args.head_lr}, batch={args.batch_size}, amp={not args.no_amp}")
+
+    state = {"global_step": global_step, "infeasible": 0, "step_times": [], "img_times": []}
+    best = {"score": -1.0, "epoch": -1, "step": -1}
+    history = []
+    last_epoch = start_epoch - 1
+    stop = False
+
+    for epoch in range(start_epoch, args.epochs):
+        last_epoch = epoch
+        avg_loss, ep_time, stop = train_one_epoch(
+            epoch, model, train_loader, device, args, training, state,
+            ckpt_dir, vocab, save_char_list, t_start, log)
+
+        img_per_s = sum(state["img_times"]) / max(sum(state["step_times"]), 1e-9)
+        last_step_ms = state["step_times"][-1] * 1000 if state["step_times"] else 0
+        log(f"epoch {epoch}: loss={avg_loss:.4f}  {ep_time:.1f}s  {img_per_s:.1f} img/s  "
+            f"step={last_step_ms:.0f}ms")
+
+        should_evaluate = (epoch == args.epochs - 1) or stop or (epoch + 1) % args.eval_every == 0
+        if should_evaluate:
+            per_type, val_per, agg = evaluate_held_out(
+                model, eval_loader, vocab, device, args, heldout_type_ids)
+            print_per_type(per_type, f"EPOCH {epoch} "
+                                     f"(held-out types are the {len(val_per)} marked ones)")
+            log(f"epoch {epoch}: held-out median exact={agg['exact_match_median']} "
+                f"cer={agg['cer_median']}  micro exact={agg['exact_match_micro']}")
+            history.append({"epoch": epoch, "step": state["global_step"],
+                            "loss": round(avg_loss, 5), "held_out": agg,
+                            "per_type": per_type, "epoch_seconds": round(ep_time, 1)})
+            score = agg["exact_match_median"] or 0.0
+            if score > best["score"]:
+                best = {"score": score, "epoch": epoch, "step": state["global_step"]}
+                best_state = checkpoint_payload(model, training, epoch, state["global_step"],
+                                                args, vocab, save_char_list)
+                torch.save(best_state, os.path.join(out_dir, "best.pt"))
+                log(f"  new best held-out median exact={score} -> {out_dir}/best.pt")
+        if stop:
+            break
+
+    final_payload = checkpoint_payload(model, training, last_epoch, state["global_step"],
+                                      args, vocab, save_char_list)
+    final_payload["optimizer"] = training["optimizer"].state_dict()
+    final_payload["sched"] = training["sched"].state_dict()
+    final_payload["scaler"] = training["scaler"].state_dict()
+    torch.save(final_payload, os.path.join(ckpt_dir, "final.pt"))
+    log(f"resumable checkpoint written: {ckpt_dir}/final.pt "
+        f"(epoch {final_payload['epoch']}, step {final_payload['step']})")
+
+    return (history, state["infeasible"], vocab,
+            state["step_times"], state["img_times"])
+
+
+def build_result(args, model, n_params, tfm_version, vocab, split, zero, final,
+                 history, infeasible, step_times, img_times, t_start):
+    return {
         "config": vars(args),
         "model": {"repo": args.model, "params": n_params,
                   "transformers": tfm_version, "torch": torch.__version__,
                   "classes": len(vocab), "blank_index": vocab.blank,
                   "head": "pretrained head kept (not replaced)"},
-        "split": {"train_types": [t for t, _ in train_types],
-                  "frame_train_types": [t for t, _ in frame_types],
-                  "held_out_types": [t for t, _ in val_types],
-                  "holdout_per_type": heldout_per_type,
-                  "held_out_types_total": sorted(heldout_type_ids),
-                  "items": {"train": len(train_items), "eval": len(eval_items),
-                            "held_out": len(val_items)},
-                  "dropped": {t: w for t, w in dropped}},
+        "split": {"train_types": [t for t, _ in split["train_types"]],
+                  "frame_train_types": [t for t, _ in split["frame_types"]],
+                  "held_out_types": [t for t, _ in split["val_types"]],
+                  "holdout_per_type": split["heldout_per_type"],
+                  "held_out_types_total": sorted(split["heldout_type_ids"]),
+                  "items": {"train": len(split["train_items"]),
+                            "eval": len(split["eval_items"]),
+                            "held_out": len(split["val_items"])},
+                  "dropped": {t: w for t, w in split["dropped"]}},
         "zero_step": zero,
         "final": final,
         "history": history,
         "runtime": runtime_block(t_start, step_times, img_times,
                                  {"ctc_infeasible_batches": infeasible}),
     }
+
+
+def main():
+    args = build_parser().parse_args()
+    t_start, device, out_dir, ckpt_dir, log, log_f = prepare_run(args)
+
+    model, n_params, tfm_version, ckpt_char_list = load_model(args, log)
+    vocab, save_char_list = load_vocab(args, model, ckpt_char_list, log)
+    freeze_backbone(model, args, log)
+
+    split = build_split_lists(args, vocab, log)
+    train_loader, eval_loader = build_loaders(
+        args, vocab, split["train_items"], split["eval_items"])
+    heldout_type_ids = split["heldout_type_ids"]
+
+    model.to(device)
+    model.train()
+
+    zero = None
+    if not args.eval_only or args.zero_step:
+        zero = run_zero_step(model, eval_loader, vocab, device, args,
+                             heldout_type_ids, log)
+
+    if args.zero_step and not args.eval_only:
+        zero_path = os.path.join(out_dir, "zero_step.json")
+        with open(zero_path, "w", encoding="utf-8") as f:
+            json.dump({"zero_step": zero}, f, ensure_ascii=False, indent=1)
+        log("zero step only - stopping.")
+        return
+
+    history, infeasible, vocab, step_times, img_times = train(
+        args, model, train_loader, eval_loader, vocab, device, out_dir, ckpt_dir,
+        heldout_type_ids, save_char_list, t_start, log)
+
+    final, vocab = final_evaluation(
+        model, eval_loader, vocab, device, args, out_dir, heldout_type_ids, log)
+
+    result = build_result(args, model, n_params, tfm_version, vocab, split, zero, final,
+                          history, infeasible, step_times, img_times, t_start)
     with open(os.path.join(out_dir, "result.json"), "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, indent=1)
     log(f"done in {result['runtime']['minutes']} min -> {out_dir}/result.json")

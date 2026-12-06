@@ -1,9 +1,9 @@
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from check_bands import build_parser, mode_summary  # noqa: E402
+from tools.check_bands import build_parser, mode_summary  # noqa: E402
 
 
 def main(argv=None):

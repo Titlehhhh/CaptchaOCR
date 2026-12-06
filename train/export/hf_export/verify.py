@@ -43,9 +43,7 @@ def pick_samples(charset: str, n: int, roots: list[str]) -> list[dict]:
 
 
 def training_reference(items: list[dict], state: dict, charset: str, glyph_height: int):
-    if TRAIN_DIR not in sys.path:
-        sys.path.insert(0, TRAIN_DIR)
-    from captcha_crnn import CRNN, CaptchaDataset, build_encoder, collate, greedy_decode
+    from train.captcha_crnn import CRNN, CaptchaDataset, build_encoder, collate, greedy_decode
 
     cs = build_encoder(charset)
     model = CRNN(cs.num_classes, glyph_height=glyph_height)

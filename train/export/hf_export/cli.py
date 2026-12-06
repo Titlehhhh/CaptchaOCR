@@ -18,9 +18,7 @@ DESCRIPTION = "export a CRNN checkpoint to a Hugging Face repository"
 
 def make_synthetic_checkpoint(path: str, charset: str, glyph_height: int = 32,
                               hidden: int = 256, step: int = 1) -> str:
-    if TRAIN_DIR not in sys.path:
-        sys.path.insert(0, TRAIN_DIR)
-    from captcha_crnn import CRNN, build_encoder
+    from train.captcha_crnn import CRNN, build_encoder
 
     cs = build_encoder(charset)
     model = CRNN(cs.num_classes, hidden=hidden, glyph_height=glyph_height)

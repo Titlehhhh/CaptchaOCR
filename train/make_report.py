@@ -3,14 +3,12 @@ import json
 import os
 import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
-if HERE not in sys.path:
-    sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from report_builders import crnn as crnn_builder          # noqa: E402
-from report_builders import markdown as markdown_tables    # noqa: E402
-from report_builders import ppocr_log, ppocr_result        # noqa: E402
+from paths import REPO as ROOT  # noqa: E402
+from train.report_builders import crnn as crnn_builder  # noqa: E402
+from train.report_builders import markdown as markdown_tables  # noqa: E402
+from train.report_builders import ppocr_log, ppocr_result  # noqa: E402
 
 DESCRIPTION = "build a report from a finished run"
 

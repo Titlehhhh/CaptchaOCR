@@ -257,9 +257,7 @@ class CRNNBackend(Backend):
         super().__init__()
         import torch
 
-        if TRAIN not in sys.path:
-            sys.path.insert(0, TRAIN)
-        from captcha_crnn import CHARSET, CRNN, build_encoder
+        from train.captcha_crnn import CHARSET, CRNN, build_encoder
 
         self.torch = torch
         ck = torch.load(ckpt_path, map_location="cpu", weights_only=False)

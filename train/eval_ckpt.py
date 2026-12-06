@@ -5,12 +5,13 @@ import sys
 
 import torch
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from captcha_crnn import (CHARSET, CaptchaDataset, CRNN, build_encoder, build_items, cer,
-                          collate, find_types, greedy_decode, read_labels)
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from paths import OUT, OUT_RU  # noqa: E402
+from train.captcha_crnn import (CHARSET, CaptchaDataset, CRNN, build_encoder,  # noqa: E402
+                                build_items, cer, collate, find_types, greedy_decode,
+                                read_labels)
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT_DIRS = [os.path.join(REPO, "dataset", "out"), os.path.join(REPO, "dataset", "out_ru")]
+OUT_DIRS = [OUT, OUT_RU]
 
 BENCH_TYPES = [
     "Archy-X/Krypton/map",

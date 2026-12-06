@@ -1,8 +1,1 @@
-import os
-import sys
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-if HERE not in sys.path:
-    sys.path.insert(0, HERE)
-
-from finetune.ppocr_run import main  # noqa: E402,F401
+from train.finetune.ppocr_run import main  # noqa: F401

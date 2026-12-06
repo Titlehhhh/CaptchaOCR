@@ -1,9 +1,9 @@
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from check_bands import build_parser, mode_ink  # noqa: E402
+from tools.check_bands import build_parser, mode_ink  # noqa: E402
 
 USAGE = "check the bands of a dataset against the labels (the ink rule of check_bands.py)"
 
