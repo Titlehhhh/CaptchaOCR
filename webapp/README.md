@@ -125,13 +125,14 @@ The startup banner prints what is being served:
 
 ```
 [webapp] repository root: C:\Users\Title\Projects\CapthaModel
-[webapp] dataset types: 21  demo types: out/Archy-X/Krypton/map, out/JSH32/Minecaptcha/map, ...
+[webapp] dataset types: 25  demo types: out/Archy-X/Krypton/map, out/JSH32/Minecaptcha/map, ...
 [webapp] checkpoint: train\runs\ppocrv6\universal_v1\best.pt (ppocr)
 [webapp] serving http://127.0.0.1:8765/  (Ctrl+C to stop)
 ```
 
-The dataset of this checkout holds **21 types** (12 in `dataset/out`, 9 in
-`dataset/out_ru`, 210 000 PNGs); **8** of them are demo types (§4).
+The dataset of this checkout holds **25 types** (12 in `dataset/out`, 13 in
+`dataset/out_ru`, 250 000 PNGs); **8** of them are demo types (§4). The generator tree describes
+46 types, and 24 types / 240 000 rows in 13 parquet are published on Hugging Face.
 
 ---
 
@@ -150,7 +151,7 @@ clicking **Predict** sends it to the model.
 The demo types are chosen automatically: a type must have a **band** (`roi`), must not be a
 **group-C** type (not an OCR task at all) and its label must be **pure ASCII** — the PP-OCRv6
 dictionary has no Cyrillic, so a Cyrillic type could only be shown as a failure that is
-guaranteed in advance. On this checkout that leaves **8 types**; all 21 types are still listed
+guaranteed in advance. On this checkout that leaves **8 types**; all 25 types are still listed
 in the dropdown.
 
 ---
@@ -301,7 +302,7 @@ Three parts:
 * **the screenshots** — the owner's six `test/*.png`; the file name **is** the code;
 * **the demo sweep** — the 8 demo types × 3 pictures, read with the band of `labels.jsonl`
   (the path that already worked; it must not break);
-* **the dataset** — a seeded random sample (21 types × `--n`): the **oracle band** of
+* **the dataset** - a seeded random sample (the 2026-10-27 render, 21 types × `--n`): the **oracle band** of
   `labels.jsonl` (the ceiling of the model), the **cropper's** band and the **whole frame**,
   compared against both `answer` and `text` (they differ in a few types — arithmetic, Russian
   number words, the reversed string — and for those a recogniser that reads `text` cannot
@@ -309,7 +310,7 @@ Three parts:
 
 ### The measured numbers
 
-`--demo-sweep --n 40 --seed 1234` (21 types × 40 = 840 samples), against `answer`:
+`--demo-sweep --n 40 --seed 1234` (2026-10-27 render: 21 types × 40 = 840 samples), against `answer`:
 
 | input | exact match |
 |---|---|

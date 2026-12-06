@@ -118,7 +118,7 @@
       "path": "train",
       "kind": "dir",
       "purpose": "Training modules (post-split 2026-10-27): CRNN (captcha_crnn.py, train.py), fine-tunes (finetune_ppocr.py, finetune_trocr.py — split from old monolith), exporters (export_ppocr_hf.py, export_hf.py — never executed end-to-end).",
-      "note": "Old copies inside train/runs/ removed. Current model: universal_v1 (27eb6fec…, 18 762 classes, 77 128 999 B total, 76 787 592 B model.safetensors, alpha = 1.0 — pure fine-tune, no WiSE-FT interpolation). Historical: previous WiSE-FT (alpha = 0.4, 18 710 classes, 77 085 348 B) — no longer active."
+      "note": "Old copies inside train/runs/ removed. Current model: universal_v1 (27eb6fec…, 18 762 classes, 77 119 734 B total, 76 787 592 B model.safetensors, alpha = 1.0 — pure fine-tune, no WiSE-FT interpolation). Historical: previous WiSE-FT (alpha = 0.4, 18 710 classes, 77 085 348 B) — no longer active."
     },
     {
       "path": "bench",
@@ -172,13 +172,13 @@
       "path": "README.md",
       "kind": "file",
       "purpose": "Public project page (updated by dataset agent in this round — not my edit).",
-      "note": "References 25 types / 250 000 PNG on disk, 24 types / 240 000 rows published, universal_v1 (27eb6fec…, 77 128 999 B, 18 762 classes, alpha 1.0)."
+      "note": "References 25 types / 250 000 PNG on disk, 24 types / 240 000 rows published, universal_v1 (27eb6fec…, 77 119 734 B, 18 762 classes, alpha 1.0)."
     },
     {
       "path": "llms.txt",
       "kind": "file",
       "purpose": "Machine-readable repository map (rewritten in this round).",
-      "note": "Old references removed in 2026-12-06 round. Current numbers: 25 types / 250 000 PNG on disk, 24 types / 240 000 rows published, universal_v1 (27eb6fec… / 37556a88… / 77 128 999 B / 18 762 / alpha 1.0)."
+      "note": "Old references removed in 2026-12-06 round. Current numbers: 25 types / 250 000 PNG on disk, 24 types / 240 000 rows published, universal_v1 (27eb6fec… / 37556a88… / 77 119 734 B / 18 762 / alpha 1.0)."
     },
     {
       "path": "CONTINUE.md",
@@ -618,7 +618,7 @@
       "docs/ONBOARDING.md updated; read back; 25 types / 250 000 PNG / universal_v1 info present",
       "docs/HOW_TO_TRAIN.md spot-fixed; old run_ppocr references removed; universal_v1 / alpha 1.0 noted",
       "docs/pipeline-design.md spot-fixed; webapp/app.py module references updated",
-      "docs/OCR_MODELS_101.md spot-fixed; 27eb6fec… / 18 762 / 77 128 999 references present",
+      "docs/OCR_MODELS_101.md spot-fixed; 27eb6fec… / 18 762 / 77 119 734 references present",
       "eval_cropper.py content read: answer_score voting present (fix verified by inspection)"
     ],
     "not_verified_in_session": [

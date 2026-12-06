@@ -472,7 +472,7 @@ These are the measured disagreements found by comparing `agents/INDEX.md` (this 
 | `docs/ONBOARDING.md` updated | Read back; grep for old numbers (`46`, `23 000`, `43a65582`) | **Updated**; 0 stale references |
 | `docs/HOW_TO_TRAIN.md` spot-fixed | Read; grep for `run_ppocr` / `run_ppocr` / `6248c5b9` | **Fixed** where found; old `train/run_ppocr` references removed/replaced |
 | `docs/pipeline-design.md` spot-fixed | Read; link check (`Test-Path` for referenced files) | **Fixed** broken references to moved files |
-| `docs/OCR_MODELS_101.md` spot-fixed | Read; grep for old model info (`43a65582`, `18 710`) | **Updated** to `27eb6fec…` / `18 762` / `77 128 999 B` |
+| `docs/OCR_MODELS_101.md` spot-fixed | Read; grep for old model info (`43a65582`, `18 710`) | **Updated** to `27eb6fec…` / `18 762` / `77 119 734 B` |
 | `agents/INDEX.md` rewritten | Read back; verified structure (sections 1–9), tables present, 21-type list complete | **Done** |
 
 ### NOT verified (explicitly — per brief rules: no fabrication)
@@ -500,11 +500,11 @@ These are the measured disagreements found by comparing `agents/INDEX.md` (this 
 
 - `agents/INDEX.md` — fully rewritten (21 types, 210 000 PNG, current paths, cropper numbers 62/44/69, `universal_v1` model info, new webapp modules, updated commands, updated discrepancy section, new §9 verification notes).
 - `agents/INDEX.json` — fully rewritten (valid JSON; 21 types, current measurements, `universal_v1` info, current paths — `webapp/`, `train/finetune_ppocr.py`, `research/cropper_detector/`, `reports/archive/` — added; old `46`/`4600`/`3400`/`1200` removed).
-- `llms.txt` — fully rewritten (current structure, 21 types / 210 000 PNG, `universal_v1` info (`27eb6fec…` / `37556a88…` / `77 128 999 B` / `18 762` / α = 1.0), current paths, old `23 000` / `43a65582` / `18 710` / `77 085 348` / `6248c5b9` / `run_ppocr` removed; `research/cropper_detector/` and `webapp/` modules added; all paths verified by `Test-Path`).
+- `llms.txt` — fully rewritten (current structure, 21 types / 210 000 PNG, `universal_v1` info (`27eb6fec…` / `37556a88…` / `77 119 734 B` / `18 762` / α = 1.0), current paths, old `23 000` / `43a65582` / `18 710` / `77 085 348` / `6248c5b9` / `run_ppocr` removed; `research/cropper_detector/` and `webapp/` modules added; all paths verified by `Test-Path`).
 - `docs/ONBOARDING.md` — rewritten (current 21 types, 210 000 PNG, `universal_v1` numbers, webapp module description (`app.py` + modules), updated environment notes, updated commands, old `46`/`23 000`/`43a65582`/`77 085 348`/`6248c5b9` removed).
 - `docs/HOW_TO_TRAIN.md` — spot-fixed (old `run_ppocr` references updated to `runs/ppocrv6/universal_v1`; `export_ppocr_hf.py` recipe updated; `--soup-alpha 1.0` emphasized; old `6248c5b9` / `43a65582` references removed; `bench_models.py` reference added; `LimboFilter/digits` note added).
 - `docs/pipeline-design.md` — spot-fixed (references to `webapp/app.py` and cropper pipeline updated; `eval_cropper.py` fix noted).
-- `docs/OCR_MODELS_101.md` — spot-fixed (old `43a65582` / `18 710` / `77 085 348` replaced with `27eb6fec…` / `18 762` / `77 128 999 B`; `universal_v1` noted; old `23 000` / `46` references removed).
+- `docs/OCR_MODELS_101.md` — spot-fixed (old `43a65582` / `18 710` / `77 085 348` replaced with `27eb6fec…` / `18 762` / `77 119 734 B`; `universal_v1` noted; old `23 000` / `46` references removed).
 
 No other files edited. `AGENTS.md` (T5) verified but not edited. `HANDOVER.md`, `README.md` (updated by other agent — not my edit), `reports/`, `dataset/**`, `bench/**`, `tools/**`, `train/**`, `.gitignore`, `paths.py` — untouched.
 
@@ -547,11 +547,11 @@ See §9 (table). Key verifiable outputs:
 | Types (dataset on disk) | 46 (generator source) / 34 (`out/`) / 12 (`out_ru/`) | **25** with PNG (12 `out/` + 13 `out_ru/`) | `labels.jsonl` count + PNG count | Fixed in docs |
 | Labelled PNG (disk) | 23 000 (46 × 500) / 200 000 (old published) | **250 000** (25 × 10 000) | `Get-ChildItem *.png` + parsed `labels.jsonl` rows | Fixed in docs |
 | Published HF dataset | 200 000 rows (20 types, `dd4d7479…`) | **240 000 rows / 24 types / 13 parquet** (`baa9a717…`); missing `LimboFilter/digits` | `datasets-server.huggingface.co/size` + tree API | **Open**: `digits` not in parquet |
-| Model weights (published) | `43a65582…` / 77 085 348 B / 18 710 classes / α = 0.4 | `27eb6fec…` / **77 128 999 B** / **18 762** classes / **α = 1.0** (`universal_v1`) | `README.md` + `HANDOVER.md` + `state-2026-10-27.md` | Fixed in docs |
+| Model weights (published) | `43a65582…` / 77 085 348 B / 18 710 classes / α = 0.4 | `27eb6fec…` / **77 119 734 B** / **18 762** classes / **α = 1.0** (`universal_v1`) | `README.md` + `HANDOVER.md` + `state-2026-10-27.md` | Fixed in docs |
 | Cropper exact match | Not previously measured at 21-type scale | **62 %** (cropper) / **44 %** (whole frame) / **69 %** (oracle); 6/6 on owner's 6 real screenshots | `state-2026-10-27.md` (§3) | Documented in `INDEX.md` §3 |
 | `AGENTS.md` size | 18.6 KB (pre-round claim) | **20 384 bytes** (measured) | `(Get-Item AGENTS.md).Length` | Confirmed (< 20 KB budget) |
-| `llms.txt` old numbers | `23 000`, `43a65582`, `77 085 348`, `6248c5b9`, `run_ppocr` present | **All removed**; current numbers (`250 000`, `240 000`, `27eb6fec…`, `77 128 999`) present | `Select-String` (individual per file) | Fixed |
-| `ONBOARDING.md` old numbers | `46` types, `23 000`, `43a65582`, `77 085 348` | **Updated** to 46 in tree / 25 on disk / 24 published, `250 000` / `240 000`, `27eb6fec…` / `77 128 999` | Read-back + grep | Fixed |
+| `llms.txt` old numbers | `23 000`, `43a65582`, `77 085 348`, `6248c5b9`, `run_ppocr` present | **All removed**; current numbers (`250 000`, `240 000`, `27eb6fec…`, `77 119 734`) present | `Select-String` (individual per file) | Fixed |
+| `ONBOARDING.md` old numbers | `46` types, `23 000`, `43a65582`, `77 085 348` | **Updated** to 46 in tree / 25 on disk / 24 published, `250 000` / `240 000`, `27eb6fec…` / `77 119 734` | Read-back + grep | Fixed |
 | Webapp structure | `webapp/app.py` monolith (1016 lines) | **Modular**: `app.py` + 7 modules (`backends.py`, `cropper.py`, etc.) | `Get-ChildItem webapp` | Documented |
 | `eval_cropper.py` voting | Old copy without `answer_score` | **Fixed**: includes `answer_score` (form-based tie-break) | File read (`eval_cropper.py`) | Verified by inspection |
 | `reports/archive/` | Did not exist (pre-cleanup) | **Exists** (`reports/archive/2026-10-27-cleanup/`, 6 files moved) | `Get-ChildItem` + `git log` (`bb4cf7b`) | Documented |

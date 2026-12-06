@@ -63,7 +63,7 @@
 | JSON результатов замера | `reports/bench_models/<что>.json` |
 | измерения чужих моделей по единому протоколу | `bench/bench_models.py` (харнесс), результат — в `reports/bench_models/` |
 | текстовый отчёт об эксперименте | `reports/TRAINING_MINIMAL_LATIN.md` (существующий) или новый отчёт в `reports/` |
-| чекпоинты и логи | `train/run/**` — **в gitignore**, на диске |
+| чекпоинты и логи | `train/runs/**` — **в gitignore**, на диске |
 
 **Существующие измеренные результаты не правятся руками** (`reports/bench_results*.json`,
 `reports/bench_models/*.json`): перезамеряем и пишем новое.
@@ -76,26 +76,26 @@
 
 ## 5. Новые модули `train/` после разбиения (добавлено 27.10.2026)
 
-После разбиения в `train/` появились модули, которых в этом файле не было. Точки входа
-**не изменились** (`finetune_ppocr.py`, `finetune_trocr.py`, `export_ppocr_hf.py`, `train.py`);
-удалённые копии (`train/runs/**/make_report_json.py`, `train/export_hf.py`, `train/soup_eval.py`)
-— их работа теперь в `train/make_report.py`, `train/export_ppocr_hf.py`, `train/soup_eval.py`.
+После разбиения в `train/` остались точки входа `finetune_ppocr.py`, `export_ppocr_hf.py`,
+`train.py`. Модули второй модели (ViT + transformer decoder) и её отчёт удалены; удалённые копии
+(`train/runs/**/make_report_json.py`) заменены `train/make_report.py`.
 
 Новые пакеты и файлы:
 
 | пакет / файл | что делает | где используется |
 |---|---|---|
-| `train/hf_export/` | экспорт CRNN: шаблоны (`templates_card.py`, `templates_model.py`, `templates_processor.py`), запись (`writer.py`), трёхсторонняя проверка (`verify.py`), CLI (`cli.py`), общее (`common.py`) | `train/export_ppocr_hf.py` |
-| `train/finetune_common.py` | общее для двух дообучений (`ppocr` и `trocr`) | `finetune_ppocr.py`, `finetune_trocr.py` |
-| `train/ppocr_core.py` | ядро PP-OCRv6 (дообучение) | `ppocr_run.py`, `finetune_ppocr.py` |
-| `train/ppocr_run.py` | запуск прогонов PP-OCRv6 | `train/run_ppocr/**` |
-| `train/ppocr_data.py` | загрузка данных PP-OCRv6 | `ppocr_core.py` |
-| `train/trocr_core.py` | ядро TrOCR (дообучение) | `trocr_run.py`, `finetune_trocr.py` |
-| `train/trocr_run.py` | запуск прогонов TrOCR | `train/run/trocr_big/` |
-| `train/trocr_data.py` | загрузка данных TrOCR | `trocr_core.py` |
-| `train/trocr_report.py` | отчёт по прогону TrOCR | `trocr_run.py` |
-| `train/make_report.py` | сборка отчётов (заменяет `runs/**/make_report_json.py`) | `ppocr_run.py`, `trocr_run.py` |
-| `train/report_builders/` | построители отчётов | `make_report.py` |
+| `train/export/hf_export/` | экспорт CRNN: шаблоны (`templates_card.py`, `templates_model.py`, `templates_processor.py`), запись (`writer.py`), трёхсторонняя проверка (`verify.py`), CLI (`cli.py`), общее (`common.py`, `card.py`) | `train/export_hf.py` |
+| `train/finetune/` | реальное тело дообучения PP-OCRv6: `common.py`, `ppocr_core.py`, `ppocr_data.py`, `ppocr_run.py` | `finetune_ppocr.py` |
+| `train/finetune_common.py`, `ppocr_core.py`, `ppocr_data.py`, `ppocr_run.py` | совместимые шимы, реэкспортируют `train/finetune/*` | старые импорты |
+| `train/ppocr_core.py` (через `finetune/ppocr_core.py`) | ядро PP-OCRv6 (дообучение) | `finetune_ppocr.py` |
+| `train/ppocr_run.py` (через `finetune/ppocr_run.py`) | запуск прогонов PP-OCRv6 | `train/runs/ppocrv6/**` |
+| `train/ppocr_data.py` (через `finetune/ppocr_data.py`) | загрузка данных PP-OCRv6 | `ppocr_core.py` |
+| `train/metrics.py` | exact match / CER для тренера и измерителей | `train.py`, `eval_*` |
+| `train/crnn/model.py` | архитектура CRNN | `captcha_crnn.py` |
+| `train/make_report.py` | сборка отчётов (заменяет `runs/**/make_report_json.py`) | `ppocr_run.py` |
+| `train/report_builders/` | построители отчётов (`crnn`, `ppocr_log`, `ppocr_result`, `markdown`) | `make_report.py` |
+| `train/diagnostics/` | семь измерителей: `audit_types.py`, `aug_sheet.py`, `band_clip_check.py`, `band_tightness.py`, `bench_per_type.py`, `bench_pipeline.py`, `roi_sheet.py` | вручную |
+| `train/eval_real_samples.py` | оценка чекпоинта на реальных сэмплах | вручную |
 
 **Не трогаем:** `dataset/**` (генераторы и PNG — артефакт), `reports/**/*.json` (измеренные
 результаты), `reports/HTML/**`, `reports/archive/**`, `webapp/**`, `bench/**`, `tools/**`,

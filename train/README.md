@@ -1,12 +1,11 @@
 # train/ — the captcha recognisers
 
-Three models are trained here from the same dataset and the same split:
+Two models are trained here from the same dataset and the same split:
 
 | model | the script | what it is |
 |---|---|---|
 | **CRNN + CTC**, from scratch | `train.py` | CNN + BiLSTM + a CTC head, 4 623 615 parameters |
 | **PP-OCRv6_medium_rec**, fine-tuned | `finetune_ppocr.py` | the pretrained PaddleOCR model, fine-tuned on our bands |
-| **TrOCR-small-printed**, fine-tuned | `finetune_trocr.py` | ViT encoder + transformer decoder |
 
 The published model is the PP-OCRv6 one (`Titlehhhh/captchaocr-ppocrv6`).
 
@@ -14,26 +13,33 @@ The published model is the PP-OCRv6 one (`Titlehhhh/captchaocr-ppocrv6`).
 train/
   captcha_crnn.py      the CRNN: charset, dataset, model, CTC decoding
   train.py             the CRNN training loop, the evaluation and the checkpointing
+  metrics.py           exact match / CER shared by the training and the measuring scripts
   ppocr_data.py        the dataset, the crop, the normalisation and the metrics of the PP-OCR line
-  finetune_common.py   what the two fine-tunes share: the split, the metrics, the bookkeeping
+  finetune_common.py   compatibility shim -> finetune/common.py
   finetune_ppocr.py    the PP-OCRv6 fine-tune (entry point)
-  ppocr_core.py        its model-specific pieces: the logits, the decoding, the split, the metrics
-  ppocr_run.py         its training loop
-  finetune_trocr.py    the TrOCR fine-tune (entry point, the same split, so the two are comparable)
-  trocr_core.py        its model-specific pieces: the model id, the metrics, the split
-  trocr_data.py        its dataset, its collator and its evaluation
-  trocr_report.py      its report (the TrOCR numbers next to the PP-OCRv6 ones)
-  trocr_run.py         its training loop
+  ppocr_core.py        compatibility shim -> finetune/ppocr_core.py
+  ppocr_run.py         compatibility shim -> finetune/ppocr_run.py
+  finetune/            the real body of the PP-OCRv6 fine-tune:
+    common.py            the split, the metrics, the bookkeeping
+    ppocr_core.py        the logits, the decoding, the split, the metrics
+    ppocr_data.py        the dataset and the collator
+    ppocr_run.py         the training loop
   soup_eval.py         the weight interpolation (WiSE-FT) between the base and the fine-tuned model
   export_hf.py         the CRNN exporter to a Hugging Face repository (entry point)
-  hf_export/           the body of the CRNN exporter
+  export/hf_export/    the body of the CRNN exporter (templates, writer, verify, cli, common, card)
   export_ppocr_hf.py   the PP-OCRv6 exporter - the one that built the published weights
   make_report.py       builds the measured reports of the runs from their artefacts
-  report_builders/     the three report builders
-  audit_types.py  aug_sheet.py  band_clip_check.py  band_tightness.py
-  bench_per_type.py  bench_pipeline.py  compare_baselines.py  eval_ckpt.py  roi_sheet.py
-                      the nine measuring scripts
+  report_builders/     the report builders (crnn, ppocr_log, ppocr_result, markdown)
+  crnn/model.py        the CRNN architecture
+  diagnostics/         the seven measuring scripts:
+    audit_types.py  aug_sheet.py  band_clip_check.py  band_tightness.py
+    bench_per_type.py  bench_pipeline.py  roi_sheet.py
+  compare_baselines.py  eval_ckpt.py  eval_real_samples.py
+                       the three top-level measuring / evaluation scripts
 ```
+
+The top-level `finetune_common.py`, `ppocr_core.py`, `ppocr_data.py` and `ppocr_run.py` are
+compatibility shims that re-export `finetune/*`; new code should import from `train/finetune/`.
 
 **Git-ignored, on disk only:** `train/runs/**` (the run directories: checkpoints,
 `result.json`, `log.txt`, the exports) and `train/published/**` (the copies of the
@@ -100,7 +106,8 @@ python train\finetune_ppocr.py --out train\runs\ppocrv6\universal_v1 --epochs 5
 # measure the pretrained model and stop
 python train\finetune_ppocr.py --zero-step --out train\runs\ppocrv6\zero
 
-# the weight interpolation (WiSE-FT) that the export uses
+# the weight interpolation (WiSE-FT) used by the historical α = 0.4 export;
+# the current universal_v1 uses no interpolation (alpha = 1.0)
 python train\soup_eval.py --run-dir train\runs\ppocrv6\big --alphas 0,0.25,0.4,0.5,0.6,0.75,1
 ```
 
@@ -110,15 +117,6 @@ The flags that matter: `--model`, `--epochs`, `--batch-size`, `--lr` / `--head-l
 `--train-frames`, `--holdout-per-type N`, `--expand-charset` (grow the CTC head with the
 characters the pretrained dictionary lacks - the Cyrillic ones), `--init-from`, `--resume`,
 `--max-minutes`, `--zero-step`, `--eval-only`.
-
-### The TrOCR fine-tune
-
-The same dataset, the same split (`--val-types` defaults to the same seven types as the
-PP-OCRv6 run), a different model and a different loss (the decoder's own cross-entropy).
-
-```
-python train\finetune_trocr.py --out train\run\trocr_big --epochs 4 --batch-size 8 --max-minutes 18
-```
 
 ### The exports
 

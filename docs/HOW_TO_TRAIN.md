@@ -348,7 +348,7 @@ resumable checkpoint written: ...\ckpt/final.pt (epoch 7, step 1600)
 ## 6. Шаг 3 — экспорт и выкладка весов на Hugging Face
 
 Репозиторий модели: **<https://huggingface.co/Titlehhhh/captchaocr-ppocrv6>** — текущая публикация
-`universal_v1` (8 файлов, 77 128 999 Б, α = 1.0). Прежняя публикация WiSE-FT α = 0.4 (коммит
+`universal_v1` (8 файлов, 77 119 734 Б, α = 1.0). Прежняя публикация WiSE-FT α = 0.4 (коммит
 `43a65582…`, 76 747 448 Б) — история.
 
 Перед выкладкой проверьте `finetune_meta.json`: у текущей модели там `"soup_alpha": 1.0`

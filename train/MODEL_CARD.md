@@ -139,9 +139,10 @@ Sample-level hold-out: the first 200 rows of each style were taken out of traini
 
 [`Titlehhhh/captchaocr-dataset`](https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset) is
 synthetic: every image is a re-render by this project's Java generators of a captcha drawn by an
-open-source Minecraft plugin. The published snapshot holds 20 styles and 200 000 samples. A 21st
-style, `out_ru/LimboFilter/digits`, was generated after the export and is not in the snapshot —
-which is why 18 evaluated styles = 11 from the snapshot + 1 unpublished + 6 held out.
+open-source Minecraft plugin. The generator tree describes 46 types; 25 types are rendered on disk
+(250 000 PNGs); **24 types / 240 000 rows in 13 parquet are published**. One style,
+`out_ru/LimboFilter/digits`, is on disk but not in the published snapshot — which is why 18
+evaluated styles = 12 trained (11 present in the snapshot + `LimboFilter/digits`) + 6 held out.
 
 <details>
 <summary>Training</summary>
