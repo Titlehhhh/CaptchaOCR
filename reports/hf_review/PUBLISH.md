@@ -136,7 +136,7 @@ YAML front matter парсится у обеих карточек (`yaml.safe_lo
 
 Снято headless Edge (`--headless=new`, `--force-device-scale-factor=1`, `--hide-scrollbars`,
 `--virtual-time-budget=20000`), отдельный профиль `%TEMP%\edge-hfpub`, не профиль живого браузера.
-Файлы: `reports/hf_review/shots/after-{dataset,model}-{desktop,mobile}.png`.
+Файлы (PNG удалены 06.12.2026): `reports/hf_review/shots/after-{dataset,model}-{desktop,mobile}.png`.
 
 | файл | размер кадра | что видно |
 |---|---|---|

@@ -237,7 +237,7 @@ server does not copy or modify images.
   types something other than the drawn text need the project's solver layer, which is not part of
   this endpoint.
 - **No Cyrillic guarantee.** The published PP-OCRv6 dictionary has no Cyrillic letters, as documented
-  in `CONTINUE.md`.
+  in the archived `CONTINUE.md`.
 - **The cropper is heuristic.** Heavy colour noise usually still works because the colour bank
   isolates the code, but a previously unseen style can be cropped wrongly. The endpoint returns the
   current real prediction; it does not claim 100 % accuracy.

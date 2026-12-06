@@ -12,14 +12,16 @@ GitHub отдал **тёмную тему** (`prefers-color-scheme: dark`), фо
 
 ## Снимки
 
+PNG-файлы (6 штук) удалены 06.12.2026 при чистке репозитория; измерения и описания сохранены.
+
 | файл | что на нём |
 |---|---|
-| [`shots/desktop-fold.png`](shots/desktop-fold.png) | 1440×1200 — первый экран, десктоп |
-| [`shots/desktop-full.png`](shots/desktop-full.png) | 1440×15 310 — вся страница целиком |
-| [`shots/mobile-fold.png`](shots/mobile-fold.png) | 390×1400 — первый экран, телефон |
-| [`shots/mobile-full.png`](shots/mobile-full.png) | 390×20 252 — вся страница на 390 px |
-| [`shots/mobile-760-fold.png`](shots/mobile-760-fold.png) | 760×1400 — та же страница в 760, для сравнения |
-| [`shots/desktop-hf-table-clip.png`](shots/desktop-hf-table-clip.png) | фрагмент таблицы «Опубликовано на Hugging Face» ×2 — видно обрезку |
+| `desktop-fold.png` | 1440×1200 — первый экран, десктоп |
+| `desktop-full.png` | 1440×15 310 — вся страница целиком |
+| `mobile-fold.png` | 390×1400 — первый экран, телефон |
+| `mobile-full.png` | 390×20 252 — вся страница на 390 px |
+| `mobile-760-fold.png` | 760×1400 — та же страница в 760, для сравнения |
+| `desktop-hf-table-clip.png` | фрагмент таблицы «Опубликовано на Hugging Face» ×2 — видно обрезку |
 
 ## Первый экран, десктоп 1440×1200
 
@@ -87,7 +89,7 @@ trained on it`.
 даты стоит `7 m`, в таблицах вторая колонка срезана на середине фразы (`128×128, све…`,
 `12 в dataset/out/, 8…`). Горизонтального скролла нет — контент просто потерян.
 
-Макет держит минимальную ширину около 740–760 px: на `shots/mobile-760-fold.png` та же страница
+Макет держит минимальную ширину около 740–760 px: на `mobile-760-fold.png` та же страница
 выглядит целой, с переносами. Мобильный User-Agent картину не меняет — дело в ширине, а не в UA.
 
 Следствие: на телефоне страница в 20 252 px (22,5 экрана по 900 px) — ещё и обрезана. Текст читается
@@ -102,7 +104,7 @@ trained on it`.
 В таблице «Опубликовано на Hugging Face» третья колонка выходит за границу ячейки: SHA-строки
 (`dd4d7479a05f8…`, `a65c8756…`, `37556a88…`) не переносятся и обрезаются по правому краю панели,
 вместе с ними режется и текст — `describe universal_v1, not the previous all20 r…`,
-`карточка обновл…`. Видно на `shots/desktop-hf-table-clip.png`. Тот же дефект в таблице 12 моделей
+`карточка обновл…`. Видно на `desktop-hf-table-clip.png`. Тот же дефект в таблице 12 моделей
 (y ≈ 10 800–12 900): имена ломаются посреди слова (`PP-OCRv5_mobile_rec` в три строки), заголовки
 сжимаются в столбик по одному слову.
 
@@ -117,7 +119,8 @@ trained on it`.
 | картинок в README | 20 | 20 |
 
 Снято 6 PNG, каждое больше 20 КБ (`desktop-fold` 138 КБ, `desktop-full` 1,52 МБ, `mobile-fold` 60 КБ,
-`mobile-full` 956 КБ, `mobile-760-fold` 104 КБ, `desktop-hf-table-clip` 29 КБ).
+`mobile-full` 956 КБ, `mobile-760-fold` 104 КБ, `desktop-hf-table-clip` 29 КБ); сами PNG удалены
+06.12.2026.
 
 ---
 
@@ -132,13 +135,15 @@ trained on it`.
 
 ## Снимки «после»
 
+PNG-файлы (5 штук) удалены 06.12.2026 при чистке репозитория; измерения и описания сохранены.
+
 | файл | что на нём |
 |---|---|
-| [`shots/after-desktop-fold.png`](shots/after-desktop-fold.png) | 1440×1200 — первый экран, десктоп |
-| [`shots/after-desktop-full.png`](shots/after-desktop-full.png) | 1440×4600 — вся страница |
-| [`shots/after-mobile-fold.png`](shots/after-mobile-fold.png) | 390×1400 — первый экран, телефон |
-| [`shots/after-mobile-full.png`](shots/after-mobile-full.png) | 390×5400 — вся страница на 390 px |
-| [`shots/after-mobile-760-fold.png`](shots/after-mobile-760-fold.png) | 760×1800 — та же страница, где макет целый |
+| `after-desktop-fold.png` | 1440×1200 — первый экран, десктоп |
+| `after-desktop-full.png` | 1440×4600 — вся страница |
+| `after-mobile-fold.png` | 390×1400 — первый экран, телефон |
+| `after-mobile-full.png` | 390×5400 — вся страница на 390 px |
+| `after-mobile-760-fold.png` | 760×1800 — та же страница, где макет целый |
 
 ## 1. Заголовок и hero до скролла
 

@@ -109,7 +109,7 @@ $ .venv-gpu\Scripts\python.exe train\audit_types.py
 `--seed`, `--amp/--no-amp`, `--log-every`, `--threads`, `--quick`.
 
 **There is no `--require-roi`.** Types without a band are dropped **by default**; `--allow-no-roi` *allows*
-them in. `CONTINUE.md` calls the flag `--require-roi` — that name does not exist.
+them in. `CONTINUE.md` (удалён 06.12.2026, лежит в архиве вне репозитория) calls the flag `--require-roi` — that name does not exist.
 
 `--quick` is the six-type smoke run of `QUICK_TYPES` with `QUICK_VAL` held out.
 

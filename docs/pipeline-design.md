@@ -7,10 +7,10 @@
 > Относительные ссылки внутри документа поправлены; измеренные числа остались в
 > `reports/TRAINING_MINIMAL_LATIN.md`.
 >
-> **Заметка (2026-10-22): счётчики датасета пересчитаны.** Датасет пересобран
-> (46 типов × 500 = 23 000 PNG), два бага генераторов починены, модель опубликована на
-> Hugging Face. Числа, зависящие от размера датасета, приведены к текущему рендеру;
-> измеренные результаты обучения не тронуты.
+> **Заметка (2026-10-22, уточнено 06.12.2026): счётчики датасета.** На момент замера датасет был
+> пересобран как 46 типов × 500 = 23 000 PNG; сейчас в дереве генераторов те же 46 типов, но на диске
+> лежит **25 типов × 10 000 = 250 000 PNG**, а на HF опубликовано **24 типа / 240 000 строк**.
+> Числа в тексте ниже — из замера 22.10.2026 и сохранены как история; живые цифры — `docs/DATASET.md`.
 
 **Date:** 2026-10-21 · **Status:** a **design note for the next session**, not a measurement.
 **Measured numbers live in [`reports/TRAINING_MINIMAL_LATIN.md`](TRAINING_MINIMAL_LATIN.md);** this document
@@ -266,7 +266,7 @@ generator-side rule is in `AGENTS.md` §5: *a band that does not fit inside the 
 
 | step | what already exists | what is missing | where it is described |
 |---|---|---|---|
-| dataset and bands | 23 000 labelled images, 46 types, `roi` on 29 types; the band rule; the checkers `tools/check_labels_and_roi.py` and `tools/check_band_vs_answer.py` | the bands for the 17 band-less types; the colour-level band rule (it lives only in `build/scratch/roilabel.py`) | `AGENTS.md` §3, `agents/INDEX.md` §3, `reports/TRAINING_MINIMAL_LATIN.md` §7 |
+| dataset and bands | (на момент замера) 23 000 labelled images, 46 types, `roi` on 29 types; сейчас на диске 25 типов / 250 000 PNG, `roi` у 17 из 25; the band rule; the checkers `tools/check_labels_and_roi.py` and `tools/check_band_vs_answer.py` | the bands for the 8 band-less types on disk; the colour-level band rule (it lives only in `build/scratch/roilabel.py`) | `AGENTS.md` §3, `agents/INDEX.md` §3, `docs/DATASET.md` |
 | the recogniser | `train/captcha_crnn.py` (model, charset, dataset, decode) and `train/train.py` (loop, type-held-out split, checkpoints) | the per-type alphabet / length mask in the decoder; the Cyrillic model is **34 classes instead of 44**, so the digits in the Cyrillic labels are dropped silently | `reports/MODEL_PLAN.md` §4.1, §4.3, §4.4; `HANDOVER.md` §3, §6.5 |
 | the training recipe | the fine-tune-per-plugin step, measured at 1.000 on the tuned types | the pretrain stage on a public corpus; the completed 4-fold (folds C and D were not finished) | `HANDOVER.md` §7 (M4, M6); `reports/TRAINING_MINIMAL_LATIN.md` §6.4, §10 |
 | the cropper | the band data, and the crop itself (4 lines) | any cropper code; the template-search and detector variants | `reports/TRAINING_MINIMAL_LATIN.md` §7.3 (contact sheets) |

@@ -4,23 +4,23 @@
   "repo_name": "CaptchaOCR",
   "generated_by": "index agent (round 3 — 2026-10-27 cleanup)",
   "measurement": {
-    "date": "2026-10-27",
-    "dataset_tree_png_total": 210000,
+    "date": "2026-12-06",
+    "dataset_tree_png_total": 250000,
     "dataset_out_png": 120000,
-    "dataset_out_ru_png": 90000,
+    "dataset_out_ru_png": 130000,
     "dataset_out_labels": 12,
-    "dataset_out_ru_labels": 9,
-    "labelled_png_total": 210000,
+    "dataset_out_ru_labels": 13,
+    "labelled_png_total": 250000,
     "reference_png_total": 517,
-    "png_files_total_in_trees": 210000,
-    "types_total": 21,
-    "types_with_png_on_disk": 21,
+    "png_files_total_in_trees": 250517,
+    "types_total": 25,
+    "types_with_png_on_disk": 25,
     "types_in_generator_source": 46,
-    "types_published_on_hf": 20,
+    "types_published_on_hf": 24,
     "types_missing_from_hf": ["LimboFilter/digits"],
-    "types_with_roi": 13,
+    "types_with_roi": 17,
     "types_with_roi_null": 8,
-    "rows_with_null_roi_approx": "~90 000 (42.9% of 210 000)",
+    "rows_with_null_roi_approx": "80 016 (32.0% of 250 000)",
     "types_text_ne_answer": 3,
     "types_text_ne_answer_list": [
       "GalleryCaptcha/ru-numberword",
@@ -36,18 +36,18 @@
       "LimboFilter/symbols"
     ],
     "group_counts_on_disk": {
-      "A": 12,
-      "B": 5,
+      "A": 22,
+      "B": 3,
       "C": 0
     },
     "group_images_on_disk": {
-      "A": 120000,
-      "B": 50000,
+      "A": 220000,
+      "B": 30000,
       "C": 0
     },
-    "published_dataset_commit": "dd4d7479a95f8e4c8ea19643dfe5889fe5dea113",
-    "published_dataset_png": 200000,
-    "published_dataset_shards": 9,
+    "published_dataset_commit": "baa9a7179f2f8a22a1cf077dac089e59d2edace9",
+    "published_dataset_png": 240000,
+    "published_dataset_shards": 13,
     "published_model_commit_weights": "27eb6fecbce4689a3550e9984d1a984f3ac9dd3a",
     "published_model_commit_card": "37556a884d34e08173e20d55cc9c36b71d250f2e",
     "published_model_name": "universal_v1",
@@ -65,8 +65,8 @@
     "real_shots_reference_png": 517,
     "dataset_artifact_note": "Dataset is machine artefact; regeneration produces different pixels (AWT fonts depend on host). Generate once, train from that folder.",
     "open_work_items": [
-      "LimboFilter/digits (10 000 PNG on disk, added 26.10) not included in published HF dataset (dd4d7479…, 200 000 PNG, 20 types)",
-      "train/export_hf.py never executed end-to-end (CONTINUE.md documents this)",
+      "LimboFilter/digits (10 000 PNG on disk) not included in published HF dataset (baa9a717…, 240 000 rows, 24 types, 13 parquet)",
+      "train/export_hf.py never executed end-to-end (archived CONTINUE.md documents this)",
       "4-fold type-held-out benchmark result not run",
       "dataset/samples/index.html refers to old 230-file showcase (22.10.2026), not rebuilt for 10 000-render"
     ]
@@ -75,8 +75,8 @@
     {
       "path": "dataset",
       "kind": "dir",
-      "purpose": "Java generators + generated trees (21 types, 210 000 PNG on disk; 46 types in generator source).",
-      "note": "dataset/generator = 18 upstream plugins (34 types in source); dataset/generator_ru = catalogue families (12 types in source); dataset/out (120 000 PNG, 12 labels) + dataset/out_ru (90 000 PNG, 9 labels) = 210 000 labelled PNG. PNGs not tracked by git (.gitignore). Labels (jsonl) tracked. Full set on HF: 20 types / 200 000 PNG in 9 Parquet shards (dd4d7479…). LimboFilter/digits (10 000 PNG, added 26.10) missing from HF — open work."
+      "purpose": "Java generators + generated trees (25 types, 250 000 PNG on disk; 46 types in generator source).",
+      "note": "dataset/generator = 18 upstream plugins (34 types in source); dataset/generator_ru = catalogue families (12 types in source); dataset/out (120 000 PNG, 12 labels) + dataset/out_ru (130 000 PNG, 13 labels) = 250 000 labelled PNG. PNGs not tracked by git (.gitignore). Labels (jsonl) tracked. Published on HF: 24 types / 240 000 rows in 13 parquet (baa9a717…). LimboFilter/digits (10 000 PNG) missing from HF — open work."
     },
     {
       "path": "dataset/generator",
@@ -106,7 +106,7 @@
       "path": "dataset/samples",
       "kind": "dir",
       "purpose": "Showcase (tracked): 5 PNG per type + index.html. Still references old 230-file set (pre-10 000 render).",
-      "note": "Not rebuilt in this round. Reference to 22.10.2026 render. Full 210 000 PNG set is the machine's working dataset."
+      "note": "Not rebuilt. Reference to 22.10.2026 render. The current working dataset is 25 types / 250 000 PNG."
     },
     {
       "path": "webapp",
@@ -159,8 +159,8 @@
     {
       "path": "AGENTS.md",
       "kind": "file",
-      "purpose": "Orchestrator briefing (not edited in this round — owned by main agent).",
-      "note": "Size: 19 996 bytes (< 20 KB budget, 64 KiB harness cap). Verified: Select-String for old numbers (23 000, 43a65582, 18 710, 77 085 348, 6248c5b9, train\\run_ppocr) returns 0 matches. Not edited."
+      "purpose": "Orchestrator briefing (numbers updated 2026-12-06).",
+      "note": "Size: 20 384 bytes (< 20 KB budget, 64 KiB harness cap)."
     },
     {
       "path": "HANDOVER.md",
@@ -172,19 +172,19 @@
       "path": "README.md",
       "kind": "file",
       "purpose": "Public project page (updated by dataset agent in this round — not my edit).",
-      "note": "References 21 types / 210 000 PNG, universal_v1 (27eb6fec…, 77 128 999 B, 18 762 classes, alpha 1.0). Not edited by this agent."
+      "note": "References 25 types / 250 000 PNG on disk, 24 types / 240 000 rows published, universal_v1 (27eb6fec…, 77 128 999 B, 18 762 classes, alpha 1.0)."
     },
     {
       "path": "llms.txt",
       "kind": "file",
       "purpose": "Machine-readable repository map (rewritten in this round).",
-      "note": "Old references removed: 23 000, 46 types x 500, 43a65582, 18 710, 77 085 348, 6248c5b9, train\\run_ppocr. New references added: universal_v1 (27eb6fec… / 37556a88… / 77 128 999 B / 18 762 / alpha 1.0), 21 types / 210 000 PNG, research/cropper_detector/, webapp/ modules (app.py / backends.py / cropper.py / pipeline.py / dataset.py / filepaths.py / show_boxes.py / eval_cropper.py). All referenced paths verified by Test-Path."
+      "note": "Old references removed in 2026-12-06 round. Current numbers: 25 types / 250 000 PNG on disk, 24 types / 240 000 rows published, universal_v1 (27eb6fec… / 37556a88… / 77 128 999 B / 18 762 / alpha 1.0)."
     },
     {
       "path": "CONTINUE.md",
       "kind": "file",
-      "purpose": "Next-session prompt (not edited in this round).",
-      "note": "Not edited. References current 21-type dataset, universal_v1, open work items."
+      "purpose": "Removed 2026-12-06; archived at C:\\Users\\Title\\Projects\\CaptchaOCR-discovery\\archive\\CONTINUE.md.",
+      "note": "No longer in the repository."
     },
     {
       "path": "build.ps1",
@@ -606,16 +606,16 @@
   ],
   "verification_notes": {
     "verified_in_session": [
-      "AGENTS.md size (Get-Item): 19996 bytes (< 20 KB budget, 64 KiB harness cap)",
+      "AGENTS.md size (Get-Item): 20384 bytes (< 20 KB budget, 64 KiB harness cap)",
       "AGENTS.md old-number grep (Select-String): 0 matches for 23 000, 43a65582, 18 710, 77 085 348, 6248c5b9, train\\run_ppocr",
       "git ls-files count: 573 tracked files",
-      "dataset labels.jsonl count in out/: 12; in out_ru/: 9",
-      "dataset labels.jsonl rows per file: 10000 each (loop over 21 files via Get-Content | Measure-Object)",
-      "dataset PNG counts: 120 000 (out/), 90 000 (out_ru/ excluding real_shots/), total 210 000 + 517 real_shots/",
+      "dataset labels.jsonl count in out/: 12; in out_ru/: 13",
+      "dataset labels.jsonl rows per file: 10000 each (parsed all 25 files)",
+      "dataset PNG counts: 120 000 (out/), 130 000 frames (out_ru/) + 517 real_shots/, total 250 000",
       "key paths (Test-Path): webapp/app.py, backends.py, cropper.py, pipeline.py, dataset.py, filepaths.py, eval_cropper.py, show_boxes.py; train/finetune_ppocr.py, finetune_trocr.py, export_ppocr_hf.py, export_hf.py; bench/bench_models.py; reports/archive/2026-10-27-cleanup/; research/cropper_detector/",
       "agents/INDEX.md rewritten and read back successfully; old-number grep (individual per file) shows 0 stale references",
       "llms.txt rewritten; old-number grep (individual) shows 0 stale references; all referenced paths verified by Test-Path",
-      "docs/ONBOARDING.md rewritten; read back; 21 types / 210 000 PNG / universal_v1 info present",
+      "docs/ONBOARDING.md updated; read back; 25 types / 250 000 PNG / universal_v1 info present",
       "docs/HOW_TO_TRAIN.md spot-fixed; old run_ppocr references removed; universal_v1 / alpha 1.0 noted",
       "docs/pipeline-design.md spot-fixed; webapp/app.py module references updated",
       "docs/OCR_MODELS_101.md spot-fixed; 27eb6fec… / 18 762 / 77 128 999 references present",
@@ -633,8 +633,8 @@
       "python .venv-gpu\\Scripts\\python.exe train/export_ppocr_hf.py --help (not executed — file exists and argparse provides --help by design; verified by inspection)"
     ],
     "open_work_items_from_brief": [
-      "LimboFilter/digits (10 000 PNG, added 26.10) not included in published HF dataset (dd4d7479…, 200 000 PNG, 20 types) — needs Parquet upload (tools/export_parquet.py --upload)",
-      "train/export_hf.py never executed end-to-end (CONTINUE.md documents; agent was stopped)",
+      "LimboFilter/digits (10 000 PNG) not included in published HF dataset (baa9a717…, 240 000 rows, 24 types, 13 parquet) — needs a parquet upload",
+      "train/export_hf.py never executed end-to-end (archived CONTINUE.md documents; agent was stopped)",
       "4-fold type-held-out benchmark not run (split logic exists in train/train.py)",
       "dataset/samples/index.html still references old 230-file showcase (pre-10 000 render) — not rebuilt in this round"
     ],

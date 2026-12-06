@@ -10,6 +10,9 @@ This file is **append-only**. It records what an agent was told to do, what it o
 and whether the work was accepted. It does not replace the git history — it is the human/agent-readable
 index of it.
 
+`CONTINUE.md` and `agents/REPO_STRUCTURE.md` were removed from the repository on 06.12.2026 and now live in
+`C:\Users\Title\Projects\CaptchaOCR-discovery\archive\`. Mentions below are historical.
+
 ---
 
 ## 1. Protocol for subagents
@@ -107,7 +110,7 @@ the work, not of the ownership.
 |---|---|---|
 | `AGENTS.md` | main agent (orchestrator); §0 rewritten this session by the harness agent | maintained; §0 is now the orchestrator contract (MAY/MUST NOT, the 8-part brief, the §0.3 acceptance checklist) |
 | `HANDOVER.md` | main agent (orchestrator) | maintained; the state of the project, refreshed at each handover |
-| `CONTINUE.md` | main agent (orchestrator) | maintained; the short continuation prompt |
+| `CONTINUE.md` (removed 06.12.2026) | main agent (orchestrator) | moved to `CaptchaOCR-discovery/archive/` outside the repository |
 | `README.md` | dataset agent (plugin-by-plugin documentation) | maintained; the upstream-defect table is the sensitive part |
 | `build.ps1` | main agent (orchestrator) | maintained; **known gap: it does not call `tools/restore_real_shots.py`** (finding N13) |
 | `paths.py` | main agent (orchestrator) | stable; shared by `bench/` and `tools/` |
@@ -204,7 +207,7 @@ the work, not of the ownership.
 | `docs/ONBOARDING.md`, `docs/GLOSSARY.md`, `docs/adr/0001..0003`, `docs/pipeline-design.md` | migration agent | done — перенесено из `reports/` и создано |
 | `dataset/generator/AGENTS.md`, `train/AGENTS.md` | migration agent | done — вложенные правила (ближайший AGENTS.md выигрывает) |
 | `agents/REPO_CONVENTIONS_RESEARCH.md` | conventions agent | done — исследование практик организации репозитория для ИИ-агентов с источниками и вердиктами |
-| `agents/REPO_STRUCTURE.md` | migration + conventions agents | done — карта, план миграции и раздел «выполнено» |
+| `agents/REPO_STRUCTURE.md` (removed 06.12.2026) | migration + conventions agents | moved to `CaptchaOCR-discovery/archive/` outside the repository |
 | `research/runtime/README.md`, `research/runtime/csharp/Program.cs`, `research/runtime/native/config.json` | conventions agent | done — исходники рантайма без Python; сборки (.dll, .exe, .onnx) в git не кладутся |
 | `llms.txt` | main agent + conventions agent | done — машинная карта репозитория |
 
@@ -223,7 +226,7 @@ the work, not of the ownership.
 | `tools/upload_dataset.py` | data agent (T-HF-DATA) | done — загрузка датасета на HF: сравнение по **содержимому** (sha256), `real_shots` исключены по построению |
 | `reports/HTML/**` | report agent (T-HTML) | done — **единственный browsable-отчёт** для владельца |
 | `reports/README.md`, `reports/archive/**` | report agent (T-REPORTS) | done — индекс отчётов; старое переехало в `reports/archive/` через `git mv` (история сохранена) |
-| `reports/TRAINING_PPOCR_V6_BIG.*`, `TRAINING_CRNN_BIG.*`, `TRAINING_TROCR_BIG.*` | training agents | done — **измеренные результаты 22.10.2026** (не править руками) |
+| `reports/TRAINING_PPOCR_V6_BIG.*`, `TRAINING_CRNN_BIG.*`, TrOCR-отчёт (removed) | training agents | done — **измеренные результаты 22.10.2026** (не править руками) |
 | `reports/HF_DATASET_UPLOAD.md`, `reports/HF_MODEL_UPLOAD.md`, `reports/WEBAPP.md` | export / data / webapp agents | done — отчёты о публикации и о приложении |
 | `reports/archive/2026-10-27-cleanup/GALLERY_OPTIONS.md` | gallery agent (T-GALLERY) | done — **разведка** вариантов галереи; ничего не построено, ничего не загружено |
 | `docs/HOW_TO_TRAIN.md` | report agent (T-REPORTS) | done — runbook «как обучить самому», команды копипастом |
@@ -333,7 +336,7 @@ are identified by role, because the ids are not recorded anywhere in the reposit
 | 42 | 2026-11-02 | main agent (orchestrator) | Разбить задачу на 7 субагентов, принять результат, закоммитить | `agents/AGENT_LOG.md`, git-история | Принято по §0.3: карточки на хабе совпадают с локальными, все URL живы; `py_compile` чист; в репозиторий идут 2 карточки, генератор ассетов, отчёты ревью | done |
 | 43 | 2026-11-02 | github-readme critique agent | Разобрать корневой `README.md` глазами первого посетителя | `reports/github_review/CRITIQUE.md` | 438 строк / 39 КБ, первый экран 3/10: до картинки 26 % файла, до ссылки на HF — 26 %; «Parquet» 32 раза, «20 типов» 9 раз; 44 % файла — внутренняя механика; внутренние противоречия 20/200 000 ↔ 21/210 000. P0 — 8 пунктов | done |
 | 44 | 2026-11-02 | github-readme screenshot agent | Снять страницу GitHub до и после | `reports/github_review/SHOTS.md`, `reports/github_review/shots/*.png` | До: 15 310 px / 17 экранов, README начинается на y≈1313, ни баннера, ни badges. После: 4 600 px / 5,1 экрана, hero и 7 badges, таблицы не режутся; мобильный 390 px по-прежнему обрезает layout GitHub | done |
-| 45 | 2026-11-02 | fact-check agent | Сверить все числа README с репозиторием | `reports/github_review/FACTS.md` | 58 утверждений: `real_shots` 523 → 517; `out_ru` 8/80 000 → 9/90 000; таблица «Что внутри» выдавала опубликованное за дисковое; «медиана у всех, кроме PP-OCRv6, = 0» ложна; нулевой шаг 0.875 — это `limbo_cyr3`, не база; 2 047 757 145 vs 2 057 736 074 Б; ссылка на удалённый `TRAINING_TROCR_BIG.md` | done |
+| 45 | 2026-11-02 | fact-check agent | Сверить все числа README с репозиторием | `reports/github_review/FACTS.md` | 58 утверждений: `real_shots` 523 → 517; `out_ru` 8/80 000 → 9/90 000; таблица «Что внутри» выдавала опубликованное за дисковое; «медиана у всех, кроме PP-OCRv6, = 0» ложна; нулевой шаг 0.875 — это `limbo_cyr3`, не база; 2 047 757 145 vs 2 057 736 074 Б; ссылка на удалённый TrOCR-отчёт | done |
 | 46 | 2026-11-02 | readme-spec agent | Собрать скелет нового README по Standard Readme + `doc-style` | `reports/github_review/README_SPEC.md` | 15 блоков, бюджет 100 строк (потолок 120), 7 статичных badges, две картинки, правила «одно число — два появления», 15-пунктовый чек-лист; эталоны `astral-sh/uv`, `karpathy/nanoGPT`, `microsoft/markitdown` | done |
 | 47 | 2026-11-02 | readme-assets agent | Сделать hero и схему пайплайна из реальных капч | `tools/make_readme_assets.py` (**new**), `docs/img/hero.png`, `docs/img/pipeline.png` | hero 1392×304 (94 КБ): пять капч 2× nearest, Krypton обрезан по bbox; pipeline 1200×360 (18 КБ): кадр → полоса/кроппер/весь кадр → PP-OCRv6 → ответ; без AI, детерминировано | done |
 | 48 | 2026-11-02 | readme-rewrite agent | Переписать `README.md` по спеке | `README.md` | 438 → **114 строк**, 7 065 Б: title → hero → badges → one-liner → два абзаца → ToC → установка → проверенный 10-строчный инференс → датасет/модель/демо → работает/не работает → одна таблица результатов → структура → ссылки → участие → лицензия; 9 H2, 2 таблицы, 3 блока кода; `0.8875`, `62.26`, `210 000` — по одному разу | done |

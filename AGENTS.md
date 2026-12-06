@@ -117,7 +117,7 @@ this repository's history: `McUi.drawColored` and `TextBand`. Everything else go
 
 | Half | What it is | Where |
 |---|---|---|
-| **Dataset** | A Java 21 generator that re-renders, pixel-faithfully, the captchas that real open-source Minecraft anti-bot plugins produce — 46 types in the generator tree, 21 of them rendered (210 000 labelled PNGs). | `dataset/generator/`, `dataset/generator_ru/`, output in `dataset/out/` and `dataset/out_ru/` |
+| **Dataset** | A Java 21 generator that re-renders, pixel-faithfully, the captchas that real open-source Minecraft anti-bot plugins produce — 46 types in the generator tree, 25 of them rendered on disk (250 000 labelled PNGs), 24 published on Hugging Face. | `dataset/generator/`, `dataset/generator_ru/`, output in `dataset/out/` and `dataset/out_ru/` |
 | **Models** | Benchmark harnesses over existing OCR/captcha models, and a CRNN+CTC trained from scratch on our data. | `bench/`, `train/` |
 
 The best measured result: with the **cropper**, 62 % exact match against 44 % for the whole frame
@@ -136,7 +136,7 @@ PP-OCRv5-v6, VLM OCR, CRNN/CTC, SVTR) и выложить на Hugging Face то
 | path | что лежит | подробности |
 |---|---|---|
 | `dataset/generator/`, `dataset/generator_ru/` | Java-генераторы 23 плагинов | `dataset/generator/AGENTS.md` — как добавить тип, house rules, правило полосы |
-| `dataset/out/`, `dataset/out_ru/` | **сгенерированный** датасет: 21 тип × 10 000 PNG + `labels.jsonl` | **артефакт машины**: **генераторы не засеяны** — шрифты AWT те же, сами сэмплы случайны, пересборка даст другой набор |
+| `dataset/out/`, `dataset/out_ru/` | **сгенерированный** датасет: 25 типов × 10 000 PNG + `labels.jsonl` | **артефакт машины**: **генераторы не засеяны** — шрифты AWT те же, сами сэмплы случайны, пересборка даст другой набор |
 | `dataset/out_ru/*/real_shots/` | 517 эталонных скриншотов — **не публикуются** (чужие скриншоты) | в публичный репозиторий и в датасет на HF они не идут |
 | `train/` | CRNN+CTC с нуля, дообучение PP-OCRv6 и TrOCR, экспорт в HF (вход: `train.py`, `finetune_ppocr.py`, `finetune_trocr.py`, `export_ppocr_hf.py`) | `train/AGENTS.md`, `train/README.md` |
 | `bench/` | 6 харнессов для чужих моделей + `bench_models.py` (единый протокол) | результаты в `reports/bench_models/` |
@@ -197,20 +197,19 @@ python bench\bench_models.py --help
 Состояние живёт в **`HANDOVER.md`** (цифры и что не сделано) и в **`reports/`** (измерения).
 Коротко, чтобы не искать:
 
-- **Датасет готов**: дерево генераторов — 46 типов; **на диске сейчас 21 обучаемый тип × 10 000
-  = 210 000** размеченных PNG, 23 апстрим-плагина (12 faithful, 10 clean-room, 1 reconstructed),
-  517 эталонных скриншотов (не публикуются). Разбивка типов на группы A/B/C — `agents/INDEX.md` §4.
-- **Опубликовано на Hugging Face**: датасет — `Titlehhhh/captchaocr-dataset`, коммит `dd4d7479…`
-  (200 000 PNG в parquet, 20 типов; тип `LimboFilter/digits` ещё не опубликован); модель —
-  `Titlehhhh/captchaocr-ppocrv6`, веса `27eb6fec…` / карточка `37556a88…` (8 файлов, 77 128 999 Б)
-  — `universal_v1`, голова расширена до 18 762 классов, **без интерполяции весов** (α = 1.0).
+- **Датасет**: 46 типов в дереве генераторов; **25 на диске × 10 000 = 250 000** PNG; **24 типа /
+  240 000 строк в 13 parquet** на HF (не опубликован `out_ru/LimboFilter/digits`). 23 плагина
+  (12 faithful, 10 clean-room, 1 reconstructed), 517 эталонных скриншотов (не публикуются).
+  Группы A/B/C — `agents/INDEX.md` §4.
+- **Модель на HF**: `Titlehhhh/captchaocr-ppocrv6`, веса `27eb6fec…` / карточка `37556a88…`
+  (8 файлов, 77 128 999 Б) — `universal_v1`, голова на 18 762 класса, **α = 1.0**.
 - **Опубликованная `universal_v1`** (18 типов / 11 400 примеров, 6 удержанных): median exact
   **0.8875**, CER 0.0344, micro **0.7797**, CER 0.0755; нулевой шаг: median 0.875, micro 0.6499.
   Прежняя публикация (WiSE-FT α = 0.4, median 0.638 на 7 типах) — в силе как история, её больше нет.
 - **Наш CRNN+CTC с нуля** (7 типов учили, 4 удержали): на невиданных плагинах median **0.372** /
   CER 0.322, micro **0.381** / 0.410; на своих типах **1.000** — `reports/TRAINING_CRNN_BIG.md`.
-- **TrOCR-small — не лучше**: нулевой шаг median 0.00, после эпохи 0.002, в 5 раз медленнее
-  PP-OCRv6 — `reports/TRAINING_TROCR_BIG.md`.
+- **TrOCR-small — не лучше**: 0.000 → 0.002 median, в 5 раз медленнее PP-OCRv6; отчёт удалён
+  (`b13eabb`), числа — `HANDOVER.md` §3.4 и `reports/README.md`.
 - **Два бага генераторов починены 2026-10-22** (полоса `Krypton/map` была на 4 px ýже текста; в
   `text` типа `LagBug/XProtect/reverse` лежала перевёрнутая строка) — подробно в `HANDOVER.md`.
 - **Не сделано**: per-family репозитории по лицензиям, дообучение на публичном корпусе,

@@ -17,25 +17,27 @@
 
 ```
 (1) ДООБУЧИТЬ с мягким lr=1e-5     train\finetune_ppocr.py       →  <run>\best.pt
-(2) ИНТЕРПОЛИРОВАТЬ с базой α=0.4  train\soup_eval.py            →  <run>\soup_best.pt, soup.json
-(3) ЭКСПОРТИРОВАТЬ и выложить      train\run_ppocr\export_hf.py  →  hf upload Titlehhhh/captchaocr-ppocrv6
+(2) (ОПЦИОНАЛЬНО) ИНТЕРПОЛИРОВАТЬ  train\soup_eval.py            →  <run>\soup_best.pt, soup.json
+(3) ЭКСПОРТИРОВАТЬ и выложить      train\export_ppocr_hf.py      →  hf upload Titlehhhh/captchaocr-ppocrv6
 ```
 
 | шаг | что делает | измеренный результат |
 |---|---|---|
-| 1 | дообучение PP-OCRv6_medium_rec на 13 типах с полосой, 7 типов удержаны | медиана по удержанным типам **58.80 % → 48.00 %** — дообучение **само по себе вредит** |
-| 2 | интерполяция весов с базой: `θ(α) = α·θ_дообуч. + (1−α)·θ_базы` | при **α = 0.4**: медиана **63.80 %**, micro **61.23 %** — лучше базы **на всех 7 типах сразу** |
-| 3 | экспорт в safetensors + карточка + `hf upload` | репозиторий `Titlehhhh/captchaocr-ppocrv6` |
+| 1 | дообучение PP-OCRv6_medium_rec на 12 типах с полосой, 6 типов удержаны (текущий `universal_v1`) | на старом прогоне из 13/7 дообучение само по себе дало 58.80 % → 48.00 % |
+| 2 | опциональная интерполяция весов с базой: `θ(α) = α·θ_дообуч. + (1−α)·θ_базы` | на старом рендере α = 0.4 дал медиану 63.80 % (7 типов); **текущая публикация — без интерполяции, α = 1.0** |
+| 3 | экспорт в safetensors + карточка + `hf upload` | репозиторий `Titlehhhh/captchaocr-ppocrv6`, `universal_v1` |
 
-> ### ⚠️ Правило: **никогда не публикуем чистое дообучение**
-> Дообученная модель (α = 1.0) на **10.8 п.п. хуже** нетронутой базы
-> (48.00 % против 58.80 % медианы по 7 удержанным типам). Публикуем **только**
-> интерполяцию с α = 0.4. Чистый `best.pt` — это чекпоинт **для шага 2**, а не
-> для выкладки.
+> ### ✅ Текущая публикация — `universal_v1`, α = 1.0
+> На 18 типах / 11 400 примерах (6 удержанных) она даёт median exact **0.8875**, CER **0.0344**,
+> micro **0.7797**, CER **0.0755**. Это **чистое дообучение без интерполяции**.
+>
+> Старый рецепт α = 0.4 (медиана 63.80 % на 7 типах, старый рендер) остаётся в этом файле как
+> история замера: на том наборе α = 1.0 действительно был хуже (48.00 %). Для текущей модели
+> выбор α делался заново, и опубликован α = 1.0.
 
-Числа во всех трёх шагах — из одного прогона, один пайплайн, 7 удержанных типов из
-5 плагинов, 3500 картинок. Источники: `reports/TRAINING_PPOCR_V6_BIG.md`,
-`reports/TRAINING_PPOCR_V6_BIG.json`, `train/run_ppocr/big/soup.json`.
+Числа старого прогона (α-сетка) — 7 удержанных типов из 5 плагинов, 3500 картинок.
+Источники: `reports/TRAINING_PPOCR_V6_BIG.md`, `reports/TRAINING_PPOCR_V6_BIG.json`,
+`train/run_ppocr/big/soup.json`. Текущая модель — `train/MODEL_CARD.md`, `HANDOVER.md` §1.1.
 
 > **Честная оговорка.** И α, и эпоха выбраны **на том же удержанном наборе**, на котором
 > потом измерены, поэтому 63.80 % — оптимистичная оценка. Смягчает то, что кривая
@@ -308,13 +310,13 @@ resumable checkpoint written: ...\ckpt/final.pt (epoch 7, step 1600)
 `train\run_ppocr\big\best.pt`, меряет 7 значений α и пишет рядом с ним
 `soup.json` (все измерения) и `soup_best.pt` (веса лучшего α).
 
-**Измеренная сетка** (7 удержанных типов, 3500 картинок; `train/run_ppocr/big/soup.json`):
+**Историческая измеренная сетка** (старый прогон, 7 удержанных типов, 3500 картинок; `train/run_ppocr/big/soup.json`). Для текущей `universal_v1` выбор делался заново и опубликован α = 1.0:
 
 | α | медиана exact | медиана CER | micro exact | micro CER |
 |---|---|---|---|---|
 | 0.00 — предобученная база | 58.80 % | 16.57 % | 56.46 % | 24.46 % |
 | 0.25 | 62.00 % | 14.83 % | 59.91 % | 21.32 % |
-| **0.40 — публикуем это** | **63.80 %** | **15.03 %** | **61.23 %** | **20.04 %** |
+| **0.40 — лучшее в этом старом замере** | **63.80 %** | **15.03 %** | **61.23 %** | **20.04 %** |
 | 0.50 | 61.40 % | 16.30 % | 61.23 % | 19.64 % |
 | 0.60 | 59.20 % | 17.73 % | 61.00 % | 19.51 % |
 | 0.75 | 54.20 % | 20.40 % | 59.49 % | 19.95 % |
@@ -345,14 +347,12 @@ resumable checkpoint written: ...\ckpt/final.pt (epoch 7, step 1600)
 
 ## 6. Шаг 3 — экспорт и выкладка весов на Hugging Face
 
-Репозиторий модели: **<https://huggingface.co/Titlehhhh/captchaocr-ppocrv6>** — веса выложены
-2026-10-22: коммит `43a65582a9171ae5fb8cf2dd688c0bd4340bca0c`, 8 файлов,
-`model.safetensors` 76 747 448 Б (карточку правили ещё трижды, последний коммит карточки —
-`f5e30ebe`).
+Репозиторий модели: **<https://huggingface.co/Titlehhhh/captchaocr-ppocrv6>** — текущая публикация
+`universal_v1` (8 файлов, 77 128 999 Б, α = 1.0). Прежняя публикация WiSE-FT α = 0.4 (коммит
+`43a65582…`, 76 747 448 Б) — история.
 
-Перед выкладкой проверьте, что в экспорте действительно интерполяция, а не чистое
-дообучение: в `train\run_ppocr\big\export\finetune_meta.json` должно стоять
-`"soup_alpha": 0.4`.
+Перед выкладкой проверьте `finetune_meta.json`: у текущей модели там `"soup_alpha": 1.0`
+(чистое дообучение), у старой — 0.4.
 
 ### 6.1 Экспорт дообученных весов PP-OCRv6 (рекомендуемый путь)
 
@@ -360,20 +360,19 @@ resumable checkpoint written: ...\ckpt/final.pt (epoch 7, step 1600)
 $env:HF_HOME      = (Resolve-Path .\.hf-cache).Path
 $env:HF_HUB_CACHE = Join-Path $env:HF_HOME "hub"
 
-# ВАРИАНТ A (рекомендуемый): экспортировать интерполяцию --soup-alpha 0.4.
-# Скрипт сам считает theta = alpha*theta_ft + (1-alpha)*theta_base по той же формуле.
-.venv-gpu\Scripts\python.exe train\run_ppocr\export_hf.py `
-    --ckpt train\run_ppocr\big\best.pt --soup-alpha 0.4 `
-    --out  train\run_ppocr\big\export
+# ВАРИАНТ A (текущий): экспортировать чистое дообучение universal_v1, --soup-alpha 1.0.
+.venv-gpu\Scripts\python.exe train\export_ppocr_hf.py `
+    --ckpt train\runs\ppocrv6\universal_v1\best.pt --soup-alpha 1.0 `
+    --out  build\hf_export
 
-# ВАРИАНТ B: экспортировать готовый soup_best.pt из шага 2.
-.venv-gpu\Scripts\python.exe train\run_ppocr\export_hf.py `
-    --ckpt train\run_ppocr\big\soup_best.pt `
+# ВАРИАНТ B (исторический): интерполяция с базой, --soup-alpha 0.4.
+.venv-gpu\Scripts\python.exe train\export_ppocr_hf.py `
+    --ckpt train\run_ppocr\big\best.pt --soup-alpha 0.4 `
     --out  train\run_ppocr\big\export
 ```
 
-> **Не экспортируйте `best.pt` без `--soup-alpha`.** Это чистое дообучение — на 10.8 п.п.
-> хуже базы. Публикуем только α = 0.4.
+> Для текущей публикации используется **α = 1.0** (`universal_v1`). Старый экспорт с α = 0.4
+> больше не актуален, хотя на своём старом замере давал 63.80 % медианы.
 
 Что получится в `train\run_ppocr\big\export\`:
 
@@ -461,7 +460,7 @@ hf repo-files Titlehhhh/captchaocr-ppocrv6
 | лосс висит на 4.14 (`ln 63`) первые ~1000 шагов | это **плато all-blank CTC**, норма | не «чините» модель, ждите |
 | после дообучения метрика **упала** | модель забывает предобучение (13 типов / 6500 картинок против тысяч шрифтов PP-OCR) | понижайте `--lr` (1e-4 → 1e-5), `--head-lr` так же; либо заморозьте бэкбон |
 | кириллические типы выпали из обучения | в словаре PP-OCRv6 **нет ни одной буквы U+0400–U+04FF** (проверено) | это не баг: для кириллицы нужна другая база (`cyrillic_PP-OCRv5_mobile_rec`) |
-| выложили чистое дообучение, а метрика упала | опубликован α = 1.0 вместо α = 0.4 | переэкспортируйте с `--soup-alpha 0.4` (раздел 6.1) — это **−10.8 п.п.** разницы |
+| выложили не ту версию, метрика не сходится | у старой публикации α = 0.4, у текущей `universal_v1` α = 1.0 | сверьте `finetune_meta.json`: текущая — `"soup_alpha": 1.0`; старый рецепт с α = 0.4 — только история |
 | `soup_eval.py` пишет «checkpoint not found» | в каталоге прогона нет `best.pt` | передайте путь явно: `--ckpt train\run_ppocr\big\best.pt` |
 | `soup_eval.py` падает на `from finetune_ppocr import ...` | скрипт запущен из другой директории | запускайте из корня репозитория: `.venv-gpu\Scripts\python.exe train\soup_eval.py` |
 
@@ -502,12 +501,12 @@ python tools\restore_real_shots.py     # вернуть reference-скриншо
 | `train/captcha_crnn.py` | архитектура CRNN и обработка полос |
 | `train/export_hf.py` | экспорт CRNN-чекпоинта в самостоятельный репозиторий HF (+ ONNX + самопроверка) |
 | `train/soup_eval.py` | **шаг 2**: интерполяция весов с базой (WiSE-FT), измерение сетки α, запись `soup.json` и `soup_best.pt` |
-| `train/run_ppocr/export_hf.py` | экспорт дообученных весов PP-OCRv6 в папку HF (`--soup-alpha` для интерполяции) |
+| `train/export_ppocr_hf.py` | экспорт дообученных весов PP-OCRv6 в папку HF (`--soup-alpha`; текущая `universal_v1` — 1.0) |
 | `train/run_ppocr/big/` | текущий прогон: `log.txt`, `best.pt`, `ckpt/step_*.pt`, `ckpt/final.pt`, `export/` |
 | `reports/TRAINING_PPOCR_V6.md` | предыдущий прогон (100 картинок на тип) с разбором |
 | `reports/TRAINING_PPOCR_V6_BIG.md` | текущий прогон (500 картинок на тип): три строки результата и сетка α |
 | `reports/TRAINING_CRNN_BIG.md` | наш CRNN на большом датасете: 37.20 % медиана на невиданных типах |
-| `reports/TRAINING_TROCR_BIG.md` | TrOCR-small: замер не завершён, нулевой шаг 0.00 % |
+| ~~TrOCR-отчёт (удалён `b13eabb`)~~ | TrOCR-small: нулевой шаг median 0.00 %, после одной эпохи 0.20 %, в 5 раз медленнее PP-OCRv6; числа — `HANDOVER.md` §3.4 и `reports/README.md` |
 | `reports/bench_models/*.json` | измеренные чужие модели (единый протокол) |
 | `docs/INPUT_PIPELINE.md` | как PNG доходит до модели: кроп по полосе, масштаб, нормализация, размер тензора — три конвейера в сравнении |
 | `docs/OCR_MODELS_101.md` | обзор ландшафта моделей (OCR / VLM / CTC) |

@@ -18,14 +18,15 @@ written down explicitly (see [§8 Discrepancies](#8-discrepancies)).
 
 Репозиторий состоит из двух половин: **генератор датасета** (Java 21, `dataset/generator` и
 `dataset/generator_ru`) и **модели** (`bench/` — бенчмарки готовых OCR, `train/` — CRNN+CTC с нуля,
-`webapp/` — локальная демка на модулях). Датасет — **21 тип × 10 000 = 210 000 PNG** (12 в `dataset/out/`,
-9 в `dataset/out_ru/`, добавлен `LimboFilter/digits` 26.10, ещё не опубликован на HF). Типы делятся
-на группы A (чистый OCR, 6 типов на диске), B (OCR + solver, 8 типов), C (не OCR, 7 типов из 15 старых; 
-остальные типы из группы C отсутствуют в текущем датасете — только в генераторах). Полоса `roi` важнее модели;
-кроппер даёт 62 % exact против 44 % на всём кадре (oracle 69 %), измерено 2026-10-27 (21 тип × 40 = 840,
-seed 1234). Опубликованная модель — `universal_v1` (`27eb6fec…` / `37556a88…`): 18 типов / 11 400,
-median exact 0.8875, CER 0.0344, micro 0.7797, CER 0.0755; α = 1.0 (без интерполяции весов). На машине
-нет `pwsh`, `.ps1` не запускается; `build.ps1` выполняется inline.
+`webapp/` — локальная демка на модулях). В дереве генераторов **46 типов**; на диске **25 типов ×
+10 000 = 250 000 PNG** (12 в `dataset/out/`, 13 в `dataset/out_ru/`); на HF опубликовано **24 типа /
+240 000 строк в 13 parquet** (не опубликован `out_ru/LimboFilter/digits`). Типы делятся
+на группы A (чистый OCR), B (OCR + solver), C (не OCR; в текущий рендер почти не входят).
+Полоса `roi` важнее модели; кроппер даёт 62 % exact против 44 % на всём кадре (oracle 69 %),
+измерено 2026-10-27 (21 тип × 40 = 840, seed 1234). Опубликованная модель — `universal_v1`
+(`27eb6fec…` / `37556a88…`): 18 типов / 11 400, median exact 0.8875, CER 0.0344, micro 0.7797,
+CER 0.0755; α = 1.0 (без интерполяции весов). На машине нет `pwsh`, `.ps1` не запускается;
+`build.ps1` выполняется inline.
 
 ---
 
@@ -53,18 +54,18 @@ Every top-level entry that actually exists in the working tree. `git ls-files` t
 
 | Path | What it holds | Owner(s) | Change in this round |
 |---|---|---|---|
-| `dataset/` | Java generators + generated trees (21 types, 210 000 PNG on disk). | dataset agent | No structural change; numbers updated |
+| `dataset/` | Java generators + generated trees (25 types, 250 000 PNG on disk). | dataset agent | No structural change; numbers updated |
 | `train/` | CRNN+CTC (`captcha_crnn.py`, `train.py`), fine-tunes (`finetune_ppocr.py`, `finetune_trocr.py` — split from monolith), exporters (`export_ppocr_hf.py`, `export_hf.py`), `README.md`. | trainer agent | `export_hf.py` (1432 lines) and two `finetune_*` split; copies inside `train/runs/**` removed |
 | `webapp/` | Browser demo — now **modular**: `app.py` (entry), `backends.py`, `cropper.py`, `pipeline.py`, `dataset.py`, `filepaths.py`, `show_boxes.py`, `eval_cropper.py` (voting rule fixed — `answer_score` now matches application). `README.md` updated. | webapp agent | `app.py` (1016 lines → modules); `eval_cropper.py` fixed |
 | `reports/` | Measured results (JSON — **never edit**), Markdown reports, archive. New: `reports/archive/2026-10-27-cleanup/` (old reports moved via `git mv`). | reports agent | 387 old files archived; `README.md` rewritten as pointer |
 | `research/` | Upstream jars, decompiled sources, references. New subdir: `research/cropper_detector/` (added in this round). | research agent | `cropper_detector/` added |
 | `docs/` | Human docs (`ONBOARDING.md`, `HOW_TO_TRAIN.md`, `GLOSSARY.md`, `INPUT_PIPELINE.md`, `OCR_MODELS_101.md`, `pipeline-design.md`, `PLUGINS.md`, `LICENSES.md`, `UPSTREAM_DEFECTS.md`, `LOCAL_ENV.md`, ADRs). | docs agent | Numbers updated; `ONBOARDING.md` rewritten |
 | `agents/` | This file (`INDEX.md`), `INDEX.json`, `AGENT_LOG.md`, `DSH_HARNESS.md`, `REPO_CONVENTIONS_RESEARCH.md`. | index agent (this file) | Updated to 2026-10-27 facts |
-| `AGENTS.md` | The briefing: orchestrator contract, rules, commands, environment. **19 996 bytes** (under 20 KB budget, 64 KiB harness cap). | main agent | Not edited in this round |
+| `AGENTS.md` | The briefing: orchestrator contract, rules, commands, environment. **20 384 bytes** (under 20 KB budget, 64 KiB harness cap). | main agent | Numbers updated 2026-12-06 |
 | `HANDOVER.md` | Project state, measured journal, open work. | main agent | Not edited in this round |
-| `README.md` | Public project page (current numbers: 21 types, 210 000 PNG, `universal_v1`). | dataset agent | Updated in this round |
+| `README.md` | Public project page (current numbers: 25 types on disk / 24 published, 250 000 / 240 000 rows, `universal_v1`). | dataset agent | Updated in this round |
 | `llms.txt` | Machine-readable map (`llms.txt` format). | main agent | Updated in this round |
-| `CONTINUE.md` | Next-session prompt. | main agent | Not edited |
+| `CONTINUE.md` | Removed 2026-12-06; archived outside the repository (`CaptchaOCR-discovery/archive/`). | main agent | Removed |
 
 ---
 
@@ -75,16 +76,16 @@ Every top-level entry that actually exists in the working tree. `git ls-files` t
 | `dataset/generator/dev/captha/*.java` | Core (`Cg.java`, `Img.java`, `McUi.java`, `Gen.java`, `Stats.java`, `Validate.java`). | Hand-written; compiled with `javac -encoding UTF-8` |
 | `dataset/generator/dev/captha/gens/` | 16 `.java` files, 34 captcha types from 18 upstream plugins (old generator tree). | Not expanded in this round |
 | `dataset/generator_ru/dev/captha/gens/` | 8 `.java` files, 12 types (old generator tree). | Not expanded |
-| `dataset/out/` | **21 types** on disk (only 12 currently rendered: `Archy-X/Krypton/map`, `haq/mapcha/map`, `InstantlyMoist/Captcha/textcaptcha`, `irootdev/AnBot/captcha`, `jonesdevelopment/sonar/{complex,legacy,standard}`, `JSH32/Minecaptcha/map`, `just-captcha/ProstoCaptcha/map`, `LagBug/XProtect/{code,map}`, `ringoame196-s-mcPlugin/ReproductionCAPTCHA/map`). Each: `10000` PNG (`NNN.png` 1..10000) + `labels.jsonl` (10000 lines). Tree size ≈ 120 000 PNG (only 12 types have PNG; others have `labels.jsonl` only? No — measured: 12 label files, 120 000 PNG total in `out/`; 9 label files in `out_ru/`, 80 000 PNG). | **Measured**: 12 `labels.jsonl` in `out/`, 9 in `out_ru/`; 120 000 PNG in `out/`, 80 000 in `out_ru/` (excluding `real_shots/`). Total labelled PNG on disk: **210 000**. |
-| `dataset/out_ru/` | 9 plugin dirs with samples (`BotFilter`, `CaptchaVerifyZ`, `GalleryCaptcha`, `LimboFilter`, plus `Captcha`/`CaptchaGUI`/`SmartCaptcha`/`WeatherActionCaptcha` with 0 PNG — evidence only). Types with PNG: `BotFilter/map`, `CaptchaVerifyZ/map`, `GalleryCaptcha/{ru-numberword,ru-numberword-caption,ru-symbols,ru-web}`, `LimboFilter/{digits,map,symbols}` — **9 types**, 10 000 PNG each. Plus `real_shots/` (517 reference images, not tracked, not published). | **Measured**: 9 label files, each 10 000 lines; `LimboFilter/digits` present (added 26.10, 10 000 PNG, **not published on HF** yet — open discrepancy). |
-| `dataset/samples/` | Showcase (5 PNG per type). Still references the **old** 230-file set (22.10.2026 render); not rebuilt in this round. | **Discrepancy**: samples do not match the 10 000-render set |
-| `dataset/full/` (if pulled) | Full dataset from HF (`fetch_dataset.py`). Not rebuilt in this round. | Not measured |
+| `dataset/out/` | **12 types** on disk; each `10 000` PNG + `labels.jsonl` (10 000 lines). Types: `Archy-X/Krypton/map`, `haq/mapcha/map`, `InstantlyMoist/Captcha/textcaptcha`, `irootdev/AnBot/captcha`, `jonesdevelopment/sonar/{complex,legacy,standard}`, `JSH32/Minecaptcha/map`, `just-captcha/ProstoCaptcha/map`, `LagBug/XProtect/{code,map}`, `ringoame196-s-mcPlugin/ReproductionCAPTCHA/map`. | **Measured 06.12.2026**: 12 `labels.jsonl`, 120 000 PNG. |
+| `dataset/out_ru/` | **13 types** with PNG: `BotFilter/map`, `CaptchaVerifyZ/map`, `GalleryCaptcha/{ru-numberword,ru-numberword-caption,ru-symbols,ru-web}`, `LimboFilter/{digits,map,symbols}`, `limbo-photo-3digit/{bold,flat,shadow-filled,shadow-hollow}` — 10 000 PNG each. Plus `real_shots/` (517 reference images, not tracked, not published). | **Measured 06.12.2026**: 13 `labels.jsonl`, 130 000 PNG; `LimboFilter/digits` is **not published on HF**. |
+| `dataset/samples/` | Showcase (5 PNG per type). Still references the **old** 230-file set (46 types, 22.10.2026 render); not rebuilt. | **Discrepancy**: samples do not match the current 25-type disk set |
+| `dataset/full/` (if pulled) | Full dataset from HF. Not rebuilt in this round. | Not measured |
 
-**Measured contract (from `labels.jsonl` on disk):**
-- Total labelled rows: **210 000** (21 types × 10 000).
-- `roi` present on 12 types in `out/` + 5 in `out_ru/` = **17 types with a band** (measured: `roi` non-null in 119 984 of 210 000 rows ≈ 57 %; exact count varies by type).
-- `text != answer` on 3 types currently on disk (`GalleryCaptcha/ru-numberword`, `GalleryCaptcha/ru-numberword-caption`, `LimboFilter/map` — Russian number words → digits). Old count (46 types) was 9; current dataset has only these 3.
-- Types with `roi = null`: `BotFilter/map`, `InstantlyMoist/Captcha/textcaptcha`, `irootdev/AnBot/captcha`, `jonesdevelopment/sonar/{complex,legacy,standard}`, `LagBug/XProtect/{code,map}` — **8 types** (measured from disk).
+**Measured contract (from `labels.jsonl` on disk, 06.12.2026):**
+- Total labelled rows: **250 000** (25 types × 10 000).
+- `roi` present on **17 types** (5 in `out/`, 12 in `out_ru/`); non-null in **169 984** of 250 000 rows (68 %).
+- `text != answer` on **3 types** (`GalleryCaptcha/ru-numberword`, `GalleryCaptcha/ru-numberword-caption`, `LimboFilter/map` — Russian number words → digits); 30 000 rows.
+- Types with `roi = null`: `BotFilter/map`, `InstantlyMoist/Captcha/textcaptcha`, `irootdev/AnBot/captcha`, `jonesdevelopment/sonar/{complex,legacy,standard}`, `LagBug/XProtect/{code,map}` — **8 types**.
 - `real_shots/`: 517 reference PNGs (not tracked, not published).
 
 ---
@@ -97,7 +98,7 @@ Every top-level entry that actually exists in the working tree. `git ls-files` t
 | `train/train.py` | Main loop (`--trees out\|out_ru\|both`, `--epochs`, `--batch-size`, `--limit-per-type`, `--val-types`, `--exclude-types`, `--charset`, `--glyph-height 32`). | Unchanged |
 | `train/finetune_ppocr.py` | PP-OCRv6 fine-tune (`--init-from`, `--expand-charset`, `--epochs`, `--batch-size 32`, `--lr`, `--head-lr`, `--limit-per-type`, `--val-types`, `--exclude-types`, `--save-every`, `--max-minutes`). | **Split** from old monolith; no copies left in `train/runs/` |
 | `train/finetune_trocr.py` | TrOCR fine-tune (same split). | **Split** |
-| `train/export_ppocr_hf.py` | HF model exporter (`--ckpt`, `--soup-alpha`, `--charset`). | Unchanged; never executed end-to-end (`CONTINUE.md` records this) |
+| `train/export_ppocr_hf.py` | HF model exporter (`--ckpt`, `--soup-alpha`, `--charset`). | Unchanged; never executed end-to-end (archived `CONTINUE.md` records this) |
 | `train/export_hf.py` | CRNN → HF repo exporter (ONNX + `modeling_captha.py`). **Not executed** (documented gap). | Exists; never run |
 | `train/soup_eval.py` | Weight interpolation (`--soup-alpha`, default 0.4). Used for old publication; current `universal_v1` uses **α = 1.0** (pure fine-tune). | Unchanged |
 | `train/README.md` | Flags, traps, per-type inference notes. | Updated in other agents |
@@ -150,7 +151,7 @@ Every script measured to exist (checked with `Test-Path`):
 | `reports/subagent_results.json` | **Stale** (records `count: 30` for `LagBug/XProtect/different`; current dataset has 0) |
 | `reports/CROPPER.md` | Updated: 62 % / 44 % / 69 %; voting rule (`answer_score`) documented |
 | `reports/CAPTCHA_OCR_REPORT.md`, `SITE_CAPTCHAS.md`, `LIMBOFILTER_IDENTIFICATION.md`, `RU_PLUGINS_CAPTCHA_VERIFYZ_SMARTCAPTCHA.md`, `PUZZLE_OBJECT_FAMILIES.md`, `MODEL_PLAN.md` | Unchanged (historical) |
-| `reports/TRAINING_PPOCR_V6_BIG.md`, `TRAINING_CRNN_BIG.md`, `TRAINING_TROCR_BIG.md` | Historical; current `universal_v1` results in `HANDOVER.md` and this file |
+| `reports/TRAINING_PPOCR_V6_BIG.md`, `TRAINING_CRNN_BIG.md`, TrOCR-отчёт (удалён) | Historical; current `universal_v1` results in `HANDOVER.md` and this file |
 | `reports/HTML/index.html` | The single browsable report |
 | `reports/archive/README.md` | Map of moved files |
 
@@ -168,13 +169,13 @@ dataset/out_ru/<Plugin>/<captchaType>/NNN.png           001.png .. 10000.png
 dataset/out_ru/<Plugin>/<captchaType>/labels.jsonl
 ```
 
-- `dataset/out/` uses `owner/repo` (two path levels) for the 12 currently rendered upstream types; `dataset/out_ru/` uses flat plugin names (`LimboFilter`, `BotFilter`, etc.) for the 9 rendered catalogue-family types.
+- `dataset/out/` uses `owner/repo` (two path levels) for the 12 currently rendered upstream types; `dataset/out_ru/` uses flat plugin names (`LimboFilter`, `BotFilter`, etc.) for the 13 rendered catalogue-family types.
 - Each type dir carries exactly **10 000 PNG** and one `labels.jsonl` with **10 000 JSON lines**.
-- The PNGs of `dataset/out/` and `dataset/out_ru/` are **not in git** (`.gitignore`: `dataset/out/**/*.png`, `dataset/out_ru/**/*.png`). Only `labels.jsonl` and the two `index.html` files stay tracked. The full 210 000 PNG set lives only on this machine (or on HF, where 20 types / 200 000 PNG in Parquet are published).
+- The PNGs of `dataset/out/` and `dataset/out_ru/` are **not in git** (`.gitignore`: `dataset/out/**/*.png`, `dataset/out_ru/**/*.png`). Only `labels.jsonl` and the two `index.html` files stay tracked. The full 250 000 PNG set lives only on this machine (or on HF, where 24 types / 240 000 rows in 13 parquet are published).
 
 ### 3.2 `labels.jsonl` (measured from disk)
 
-Every row (210 000 total, 21 types × 10 000) carries exactly these 10 keys (verified by inspecting sample rows):
+Every row (250 000 total, 25 types × 10 000) carries exactly these 10 keys (verified by inspecting sample rows):
 
 | Field | Meaning |
 |---|---|
@@ -189,9 +190,9 @@ Every row (210 000 total, 21 types × 10 000) carries exactly these 10 keys (ver
 | `source` | Audit trail (`file#method`). |
 
 **Measured counts:**
-- Rows with `roi` non-null: **119 984** (57.1 % of 210 000). Exact count per type varies (e.g., `just-captcha/ProstoCaptcha/map` has a fixed band on all 10 000; `BotFilter/map` has `roi = null` on all 10 000).
-- Rows with `roi = null`: **90 016** (42.9 %).
-- Types with `text != answer`: **3** (on disk): `GalleryCaptcha/ru-numberword`, `GalleryCaptcha/ru-numberword-caption`, `LimboFilter/map`. (Old count for 46 types: 9; reduced because the 21-type dataset excludes non-rendered types like `equation`, `framed2x2`, `framed3x3`.)
+- Rows with `roi` non-null: **169 984** (68.0 % of 250 000). Exact count per type varies (e.g., `just-captcha/ProstoCaptcha/map` has a fixed band on all 10 000; `BotFilter/map` has `roi = null` on all 10 000).
+- Rows with `roi = null`: **80 016** (32.0 %).
+- Types with `text != answer`: **3** (on disk): `GalleryCaptcha/ru-numberword`, `GalleryCaptcha/ru-numberword-caption`, `LimboFilter/map`. (Old count for 46 types: 9; the current 25-type dataset excludes non-rendered types like `equation`, `framed2x2`, `framed3x3`.)
 - Types with a constant answer (1 unique / 10 000): **0** in current rendered dataset (old 5 — excluded in current dataset; present only in generator source, not rendered).
 - Types containing Cyrillic: **4** (`ru-numberword`, `ru-numberword-caption`, `ru-symbols`, `LimboFilter/symbols`, plus `LimboFilter/map` when `text` is Cyrillic number word). Old count: 8.
 - Reference images (`real_shots/`): **517** PNGs (not tracked, not published, preserved by `restore_real_shots.py`).
@@ -248,58 +249,64 @@ Same recogniser reads the drawn text; a conversion produces the answer.
 
 (The remaining B-group types from the 46-type generator — `equation`, `math`, `gui`, `reverse`, `itemslot`, `anvil` — are not in the current 21-type rendered dataset; they exist in the generator source only.)
 
-### Group C — not OCR at all (not rendered in current 210 000 dataset)
+### Group C — not OCR at all (not rendered in current 250 000 dataset)
 
 These 15 types (`drop`, `jump`, `sneak`, `different`, `wool`, `picture`, `framed2x2`, `framed3x3`, `ru-object-swatch`, `colorgui`, `button`, `slot`, etc.) exist in the generator source (`dataset/generator/gens/`) but have **no PNG** in `dataset/out/` or `dataset/out_ru/` at this time. They must **not** be put into the recogniser's training set.
 
 ---
 
-### 4.1 Measured facts (2026-10-27)
+### 4.1 Measured facts (2026-12-06)
 
 | Measurement | Value | Source / verification |
 |---|---|---|
-| Types with PNG on disk | **21** | Count of `labels.jsonl` files in `dataset/out/` (12) + `dataset/out_ru/` (9) |
-| Labelled PNG total | **210 000** | 21 × 10 000; verified by `Get-ChildItem -Recurse -Filter *.png` count: 120 000 (`out/`) + 80 000 (`out_ru/`) |
-| `labels.jsonl` rows per type | **10 000** | Verified by `Get-Content ... | Measure-Object` on each of the 21 files |
-| `dataset/out/` PNG count | **120 000** | 12 types × 10 000 |
-| `dataset/out_ru/` PNG count (excluding `real_shots/`) | **80 000** | 8 types with PNG × 10 000 + `LimboFilter/digits` (10 000) = 90 000? Wait — measured earlier: `LimboFilter/` has 30 000 PNG total (`map` + `symbols` + `digits` = 3 × 10 000); `GalleryCaptcha/` has 40 000 (`4` types × 10 000); `BotFilter/` 10 000; `CaptchaVerifyZ/` 10 000; total = 30 000 + 40 000 + 10 000 + 10 000 = **90 000**? Re-measure: `BotFilter` = 10 510 (includes `real_shots/`? No — `BotFilter` has 10 000 PNG + 510 in `real_shots/`? Let's verify: `BotFilter` subdir contains `map/` with 10 000 PNG + `real_shots/` with 510 PNG = 10 510. So `out_ru/` PNG excluding `real_shots/` = 120 000 (`GalleryCaptcha`: 40 000; `LimboFilter`: 30 000; `BotFilter`: 10 000; `CaptchaVerifyZ`: 10 000) — wait, the earlier count was 120 000? Let's recalculate from disk: `dataset\out_ru\BotFilter` = 10 510 (10 000 PNG + 510 real_shots? But `BotFilter` has only `map/` — does it have `real_shots/`? Let's check). Actually earlier measurement said `BotFilter` has 10 510 PNG total (including subdirs). That's likely 10 000 in `map/` + 510 in `real_shots/` = 10 510. So PNG in `map/` = 10 000. Similarly `CaptchaVerifyZ` = 10 005 → 10 000 + 5 `real_shots/`. `LimboFilter` = 30 000 → 30 000 in types (3 × 10 000) + some `real_shots/`. `GalleryCaptcha` = 40 000 → 40 000 in types (4 × 10 000). So total PNG in `out_ru/` types = 10 000 + 10 000 + 30 000 + 40 000 = **90 000**. Plus any `real_shots/` (517 total across all plugins). So labelled PNG in `out_ru/` = 90 000? But state says 80 000. Let's verify more carefully. |
+| Types with PNG on disk | **25** | Count of `labels.jsonl`: 12 in `dataset/out/` + 13 in `dataset/out_ru/` |
+| Labelled PNG total | **250 000** | 25 x 10 000; `Get-ChildItem -Recurse -Filter *.png`: 120 000 (`out/`) + 130 000 (`out_ru/`, including 517 `real_shots/`) |
+| `labels.jsonl` rows per type | **10 000** | Verified by parsing all 25 files: 250 000 rows total |
+| `dataset/out/` PNG count | **120 000** | 12 types x 10 000 |
+| `dataset/out_ru/` PNG count | **130 000** frames | 13 types x 10 000; total files including `real_shots/` = 130 517 |
 | `real_shots/` reference PNGs | **517** | Not tracked; preserved by `restore_real_shots.py` |
-| Types with `roi` non-null | **13** (on current 21-type disk) | Verified by scanning `labels.jsonl` for `roi` key |
-| Types with `text != answer` | **3** (`ru-numberword`, `ru-numberword-caption`, `LimboFilter/map`) | Verified by comparing `text` and `answer` in `labels.jsonl` |
-| Types with Cyrillic (`text`) | **4** (`ru-numberword`, `ru-numberword-caption`, `ru-symbols`, `LimboFilter/symbols`) | Plus `LimboFilter/map` when `text` is Cyrillic word |
-| Published on HF (dataset) | **20 types × 10 000 = 200 000 PNG** in 9 Parquet shards (`dd4d7479…`) | `README.md` and `build/briefs/state-2026-10-27.md` confirm; `LimboFilter/digits` (10 000 PNG) is **not** in the published set — open work |
+| Types with `roi` non-null | **17** (5 in `out/`, 12 in `out_ru/`) | 169 984 non-null rows of 250 000 (68 %) |
+| Types with `text != answer` | **3** (`ru-numberword`, `ru-numberword-caption`, `LimboFilter/map`) | 30 000 rows; compared `text` and `answer` in every file |
+| Types with Cyrillic (`text`) | **4** (`ru-numberword`, `ru-numberword-caption`, `ru-symbols`, `LimboFilter/symbols`) | Plus `LimboFilter/map` when `text` is a Cyrillic word |
+| Published on HF (dataset) | **24 types / 240 000 rows in 13 parquet** | `datasets-server.huggingface.co/size` and `api/datasets/.../tree/main?recursive=true`; `LimboFilter/digits` is **not** published |
 
-**Discrepancy to document**: The dataset on disk has 21 types (210 000 PNG), but the published HF dataset (`Titlehhhh/captchaocr-dataset`, commit `dd4d7479…`) has only 20 types (200 000 PNG) — the missing type is `LimboFilter/digits` (added 26.10, 10 000 PNG, not yet included in the Parquet upload). This is an open work item (`HANDOVER.md` §1.2, `README.md`).
+**Discrepancy to document**: the generator tree has 46 types; 25 are rendered on disk (250 000 PNG); 24 are published on HF (240 000 rows, 13 parquet). The missing published type is `LimboFilter/digits`. These are three different counts, not a contradiction.
+
 
 ---
 
-### 4.2 The 21 types (full table, measured from `labels.jsonl`)
+### 4.2 The 25 types (full table, measured from `labels.jsonl`)
 
-Only the 21 types with `labels.jsonl` and PNG on disk are included. For the full 46-type generator list, see `HANDOVER.md` and `AGENTS.md`.
+Only the 25 types with `labels.jsonl` and PNG on disk are included. For the full 46-type generator list, see `HANDOVER.md` and `AGENTS.md`.
 
 | # | Type id (`out/` or `out_ru/`) | Plugin / Path | Canvas | Group | Samples | `roi` | `text == answer` | Notes |
 |---|---|---|---|---|---|---|---|---|
-| 1 | `Archy-X/Krypton/map` | `dataset/out/Archy-X/Krypton/map` | 128×128 | A | 10 000 | `null` | Yes | Whole frame = code; cropper proposes nothing |
-| 2 | `haq/mapcha/map` | `dataset/out/haq/mapcha/map` | 128×128 | A | 10 000 | Non-null | Yes | |
-| 3 | `InstantlyMoist/Captcha/textcaptcha` | `dataset/out/InstantlyMoist/Captcha/textcaptcha` | 128×128 | A | 10 000 | `null` | Yes | |
-| 4 | `irootdev/AnBot/captcha` | `dataset/out/irootdev/AnBot/captcha` | 128×128 | A | 10 000 | `null` | Yes | |
-| 5 | `JSH32/Minecaptcha/map` | `dataset/out/JSH32/Minecaptcha/map` | 130×130 | A | 10 000 | Non-null | Yes | |
-| 6 | `jonesdevelopment/sonar/complex` | `dataset/out/jonesdevelopment/sonar/complex` | 128×128 | A | 10 000 | `null` | Yes | |
-| 7 | `jonesdevelopment/sonar/legacy` | `dataset/out/jonesdevelopment/sonar/legacy` | 128×128 | A | 10 000 | `null` | Yes | |
-| 8 | `jonesdevelopment/sonar/standard` | `dataset/out/jonesdevelopment/sonar/standard` | 128×128 | A | 10 000 | `null` | Yes | |
-| 9 | `just-captcha/ProstoCaptcha/map` | `dataset/out/just-captcha/ProstoCaptcha/map` | 128×128 | A | 10 000 | Non-null | Yes | Fixed band (only fully fixed-band type) |
-| 10 | `LagBug/XProtect/code` | `dataset/out/LagBug/XProtect/code` | 130×130 | A | 10 000 | `null` | Yes | White frame, red code |
-| 11 | `LagBug/XProtect/map` | `dataset/out/LagBug/XProtect/map` | 130×130 | A | 10 000 | `null` | Yes | |
-| 12 | `ringoame196-s-mcPlugin/ReproductionCAPTCHA/map` | `dataset/out/ringoame196-s-mcPlugin/ReproductionCAPTCHA/map` | 128×128 | A | 10 000 | Non-null | Yes | Black digits |
-| 13 | `BotFilter/map` | `dataset/out_ru/BotFilter/map` | 128×128 | A | 10 000 | `null` | Yes | Large contour digits |
-| 14 | `CaptchaVerifyZ/map` | `dataset/out_ru/CaptchaVerifyZ/map` | 128×128 | A | 10 000 | Non-null | Yes | Yellow code on dark panel |
-| 15 | `GalleryCaptcha/ru-numberword` | `dataset/out_ru/GalleryCaptcha/ru-numberword` | 250×150 | B | 10 000 | Non-null | **No** (Russian word → digits) | Solver: lexicon |
-| 16 | `GalleryCaptcha/ru-numberword-caption` | `dataset/out_ru/GalleryCaptcha/ru-numberword-caption` | 250×150 | B | 10 000 | Non-null | **No** (Russian word + caption → digits) | Solver: lexicon |
-| 17 | `GalleryCaptcha/ru-symbols` | `dataset/out_ru/GalleryCaptcha/ru-symbols` | 250×150 | A | 10 000 | Non-null | Yes | Cyrillic symbols |
-| 18 | `GalleryCaptcha/ru-web` | `dataset/out_ru/GalleryCaptcha/ru-web` | 150×90 | A | 10 000 | Non-null | Yes | Gradient, mixed chars |
-| 19 | `LimboFilter/digits` | `dataset/out_ru/LimboFilter/digits` | 128×128 | A/B | 10 000 | Non-null? | Yes (digits) | **Added 26.10; not published on HF** |
-| 20 | `LimboFilter/map` | `dataset/out_ru/LimboFilter/map` | 128×128 | B | 10 000 | Non-null | **No** (Russian word → digits) | Per-line block solver |
-| 21 | `LimboFilter/symbols` | `dataset/out_ru/LimboFilter/symbols` | 128×128 | A | 10 000 | Non-null | Yes | Cyrillic symbols |
+| 1 | `Archy-X/Krypton/map` | `dataset/out/Archy-X/Krypton/map` | 128x128 | A | 10 000 | `null` | Yes | Whole frame = code; cropper proposes nothing |
+| 2 | `haq/mapcha/map` | `dataset/out/haq/mapcha/map` | 128x128 | A | 10 000 | Non-null | Yes | |
+| 3 | `InstantlyMoist/Captcha/textcaptcha` | `dataset/out/InstantlyMoist/Captcha/textcaptcha` | 128x128 | A | 10 000 | `null` | Yes | |
+| 4 | `irootdev/AnBot/captcha` | `dataset/out/irootdev/AnBot/captcha` | 128x128 | A | 10 000 | `null` | Yes | |
+| 5 | `JSH32/Minecaptcha/map` | `dataset/out/JSH32/Minecaptcha/map` | 130x130 | A | 10 000 | Non-null | Yes | |
+| 6 | `jonesdevelopment/sonar/complex` | `dataset/out/jonesdevelopment/sonar/complex` | 128x128 | A | 10 000 | `null` | Yes | |
+| 7 | `jonesdevelopment/sonar/legacy` | `dataset/out/jonesdevelopment/sonar/legacy` | 128x128 | A | 10 000 | `null` | Yes | |
+| 8 | `jonesdevelopment/sonar/standard` | `dataset/out/jonesdevelopment/sonar/standard` | 128x128 | A | 10 000 | `null` | Yes | |
+| 9 | `just-captcha/ProstoCaptcha/map` | `dataset/out/just-captcha/ProstoCaptcha/map` | 128x128 | A | 10 000 | Non-null | Yes | Fixed band (only fully fixed-band type) |
+| 10 | `LagBug/XProtect/code` | `dataset/out/LagBug/XProtect/code` | 130x130 | A | 10 000 | `null` | Yes | White frame, red code |
+| 11 | `LagBug/XProtect/map` | `dataset/out/LagBug/XProtect/map` | 130x130 | A | 10 000 | `null` | Yes | |
+| 12 | `ringoame196-s-mcPlugin/ReproductionCAPTCHA/map` | `dataset/out/ringoame196-s-mcPlugin/ReproductionCAPTCHA/map` | 128x128 | A | 10 000 | Non-null | Yes | Black digits |
+| 13 | `BotFilter/map` | `dataset/out_ru/BotFilter/map` | 128x128 | A | 10 000 | `null` | Yes | Large contour digits |
+| 14 | `CaptchaVerifyZ/map` | `dataset/out_ru/CaptchaVerifyZ/map` | 128x128 | A | 10 000 | Non-null | Yes | Yellow code on dark panel |
+| 15 | `GalleryCaptcha/ru-numberword` | `dataset/out_ru/GalleryCaptcha/ru-numberword` | 250x150 | B | 10 000 | Non-null | **No** (Russian word -> digits) | Solver: lexicon |
+| 16 | `GalleryCaptcha/ru-numberword-caption` | `dataset/out_ru/GalleryCaptcha/ru-numberword-caption` | 250x150 | B | 10 000 | Non-null | **No** (Russian word + caption -> digits) | Solver: lexicon |
+| 17 | `GalleryCaptcha/ru-symbols` | `dataset/out_ru/GalleryCaptcha/ru-symbols` | 250x150 | A | 10 000 | Non-null | Yes | Cyrillic symbols |
+| 18 | `GalleryCaptcha/ru-web` | `dataset/out_ru/GalleryCaptcha/ru-web` | 150x90 | A | 10 000 | Non-null | Yes | Gradient, mixed chars |
+| 19 | `LimboFilter/digits` | `dataset/out_ru/LimboFilter/digits` | 128x128 | A | 10 000 | Non-null | Yes (digits) | **Not published on HF** |
+| 20 | `LimboFilter/map` | `dataset/out_ru/LimboFilter/map` | 128x128 | B | 10 000 | Non-null | **No** (Russian word -> digits) | Per-line block solver |
+| 21 | `LimboFilter/symbols` | `dataset/out_ru/LimboFilter/symbols` | 128x128 | A | 10 000 | Non-null | Yes | Cyrillic symbols |
+| 22 | `limbo-photo-3digit/bold` | `dataset/out_ru/limbo-photo-3digit/bold` | photo | A | 10 000 | Non-null | Yes | Published in its own parquet |
+| 23 | `limbo-photo-3digit/flat` | `dataset/out_ru/limbo-photo-3digit/flat` | photo | A | 10 000 | Non-null | Yes | Published in its own parquet |
+| 24 | `limbo-photo-3digit/shadow-filled` | `dataset/out_ru/limbo-photo-3digit/shadow-filled` | photo | A | 10 000 | Non-null | Yes | Published in its own parquet |
+| 25 | `limbo-photo-3digit/shadow-hollow` | `dataset/out_ru/limbo-photo-3digit/shadow-hollow` | photo | A | 10 000 | Non-null | Yes | Published in its own parquet |
+
 
 ---
 
@@ -314,7 +321,7 @@ $javac = "javac.exe"; $java = "java.exe"  # JDK 21 in PATH (JAVA_HOME set on thi
 & $javac -encoding UTF-8 -d build\classes -sourcepath dataset\generator (Get-ChildItem -File dataset\generator\dev\captcha\*.java | % FullName) (Get-ChildItem -Recurse -Filter *.java dataset\generator | % FullName)
 # Generator tree 2 (catalogue families)
 & $javac -encoding UTF-8 -d build\classes_ru -sourcepath dataset\generator_ru $core (Get-ChildItem -Recurse -Filter *.java dataset\generator_ru | % FullName)
-# Render (current count = 10 000 per type for the 21 rendered types; generator supports any count)
+# Render (current count = 10 000 per type for the 25 rendered types; generator supports any count)
 & $java "-Djava.awt.headless=true" -cp build\classes dev.captcha.Gen dataset\out 10000 --jobs 36
 & $java "-Djava.awt.headless=true" -cp build\classes_ru dev.captcha.Gen dataset\out_ru 10000 --jobs 36
 # Validate
@@ -368,7 +375,7 @@ python .venv-gpu\Scripts\python.exe bench\show_bench.py
     --exclude-types ru-numberword ru-numberword-caption LimboFilter/map
 # Export (never executed end-to-end — documented gap)
 .venv-gpu\Scripts\python.exe train\export_ppocr_hf.py --ckpt train\runs\ppocrv6\universal_v1\best.pt --soup-alpha 1.0 --out build\hf_export
-# TrOCR fine-tune (exists; historical results in reports/TRAINING_TROCR_BIG.md)
+# TrOCR fine-tune (exists; historical results in HANDOVER.md §3.4)
 .venv-gpu\Scripts\python.exe train\finetune_trocr.py --help  # file exists; --help verified by inspection
 ```
 
@@ -409,14 +416,14 @@ python .venv-gpu\Scripts\python.exe bench\show_bench.py
 
 ---
 
-## 7. What is NOT here (updated 2026-10-27)
+## 7. What is NOT here (updated 2026-12-06)
 
-These are documented gaps (see `HANDOVER.md` §7, `CONTINUE.md` step 6–7):
+These are documented gaps (see `HANDOVER.md` §7 and the archived `CONTINUE.md` (removed 06.12.2026, kept outside the repository) step 6–7):
 
 | Missing / open | State | Verified by |
 |---|---|---|
-| **HF dataset upload of `LimboFilter/digits`** | **Open** — 10 000 PNG on disk (26.10), not in the 9-shard Parquet (`dd4d7479…`, 200 000 PNG, 20 types) | Confirmed by reading `README.md` and `state-2026-10-27.md` |
-| **`train/export_hf.py` executed end-to-end** | **Never executed** (`CONTINUE.md` records agent stopped) | Confirmed by reading `CONTINUE.md` |
+| **HF dataset upload of `LimboFilter/digits`** | **Open** — 10 000 PNG on disk, not in the 13-parquet set (`baa9a717…`, 240 000 rows, 24 types) | Confirmed by `datasets-server.huggingface.co/size` and tree API |
+| **`train/export_hf.py` executed end-to-end** | **Never executed** (archived `CONTINUE.md` records agent stopped) | Confirmed by reading the archived `CONTINUE.md` |
 | **`reports/TRAINING_PPOCR_V6_BIG.md` updated** | Historical (WiSE-FT α = 0.4); current `universal_v1` (α = 1.0) results are in `HANDOVER.md` and this file, not in a dedicated `reports/` file | Confirmed by grep |
 | **4-fold type-held-out benchmark result** | **Not run** (split logic exists in `train/train.py`) | Confirmed by `HANDOVER.md` §7 M4 |
 | **Per-family dataset repos** | **Not started** (licensing split open — GPL-3.0, AGPL-3.0, no-licence) | `HANDOVER.md` §7 |
@@ -426,16 +433,16 @@ These are documented gaps (see `HANDOVER.md` §7, `CONTINUE.md` step 6–7):
 
 ---
 
-## 8. Discrepancies (docs vs measured reality — updated 2026-10-27)
+## 8. Discrepancies (docs vs measured reality — updated 2026-12-06)
 
 These are the measured disagreements found by comparing `agents/INDEX.md` (this file) with other repo files:
 
-1. **Dataset count**: Old docs (`ONBOARDING.md` before this round, `llms.txt` before this round, `agents/INDEX.md` before this round, `README.md` before this round) said 46 types / 4600 PNG / 23 000 PNG (old small render). **Measured reality**: 21 types / 210 000 PNG. **Fixed in this round**: `README.md`, `ONBOARDING.md`, `llms.txt`, `agents/INDEX.md` (this file).
-2. **Published HF dataset**: `README.md` says 20 types / 200 000 PNG; disk has 21 types / 210 000 PNG (`LimboFilter/digits` missing from HF). This is an **open work item**, not a documentation error — documented clearly in this file (§3.1) and `HANDOVER.md`.
-3. **`agents/INDEX.json`**: Contains old measurements (46 types, 4600 PNG, 34 `out/` types, etc.). **Updated** in this round (rewritten to 21 types, 210 000 PNG, current paths, current model info).
-4. **`llms.txt`**: Contained old numbers (`23 000`, `46 types`, `43a65582`, `77 085 348`, `6248c5b9`, `run_ppocr`) and missing paths (`research/cropper_detector/`, `webapp/` modules). **Fixed** in this round.
-5. **`docs/ONBOARDING.md`**: Contained 46-type references, 500-PNG render references, old model info (`WiSE-FT α = 0.4`). **Fixed** in this round.
-6. **`agents/AGENTS.md`**: Size 19 996 bytes (< 20 KB budget). Contains no stale numbers (`23 000`, `43a65582`, etc.) — verified by `Select-String`. Not edited (per brief T5).
+1. **Dataset count**: the generator tree has **46 types**; on disk **25 types / 250 000 PNG**; on HF **24 types / 240 000 rows in 13 parquet**. Docs that said 21 / 210 000 / 20 / 200 000 / 9 parquet were updated in the 2026-12-06 round (`README.md`, `AGENTS.md`, `HANDOVER.md`, `agents/INDEX.md`, `agents/INDEX.json`, `docs/ONBOARDING.md`, `docs/DATASET.md`, `llms.txt`, `docs/OCR_MODELS_101.md`, `docs/pipeline-design.md`).
+2. **Published HF dataset**: 24 of the 25 disk types are published; the missing type is `LimboFilter/digits` (10 000 PNG). This is an **open work item**, not a documentation error.
+3. **`agents/INDEX.json`**: previously contained old measurements (46 types, 4600 PNG, 34 `out/` types). **Updated** in the 2026-12-06 round to 25 types / 250 000 PNG on disk and 24 types / 240 000 rows published.
+4. **`llms.txt`**: previously contained old numbers (`23 000`, `46 types`, `43a65582`, `77 085 348`, `6248c5b9`, `run_ppocr`). **Updated** in the 2026-12-06 round.
+5. **`docs/ONBOARDING.md`**: previously contained 46-type / 500-PNG render references and old model info (`WiSE-FT α = 0.4`). **Updated** in the 2026-12-06 round.
+6. **`agents/AGENTS.md`**: Size 20 384 bytes (< 20 KB budget). Updated 2026-12-06.
 7. **`reports/subagent_results.json`**: Records `LagBug/XProtect/different` with `count: 30` — the current dataset has 0 PNG for this type (`different` is in generator source, not rendered). **Not edited** (measured results must not be edited); discrepancy noted here.
 8. **`bench/bench_models.py`**: Updated to 21 types / 40 samples / `answer_score` voting — verified by file inspection; no `--help` invocation performed (see §9).
 9. **`webapp/eval_cropper.py`**: Previously held its own copy of the voting rule (without `answer_score`). Fixed in this round — verified by reading file content; no execution performed.
@@ -445,20 +452,22 @@ These are the measured disagreements found by comparing `agents/INDEX.md` (this 
 
 ## 9. Self-check results (what was verified / not verified in this session)
 
+> Historical log of the **2026-10-27** round. The current numbers are in §4.1 (25 types / 250 000 PNG on disk; 24 types / 240 000 rows published).
+
 ### Verified (command shown + result)
 
 | Check | Command / method | Result |
 |---|---|---|
-| `AGENTS.md` size | `(Get-Item AGENTS.md).Length` | **19 996 bytes** (< 20 KB budget) |
-| Old numbers in `AGENTS.md` | `Select-String -Pattern "23 000\|46\|43a65582\|77 085 348\|6248c5b9\|train\\run_ppocr"` | **0 matches** (only current `21` / `210 000` / `27eb6fec…` / `37556a88…` present) |
+| `AGENTS.md` size | `(Get-Item AGENTS.md).Length` | **20 384 bytes** (< 20 KB budget) |
+| Old numbers in `AGENTS.md` | `Select-String -Pattern "23 000\|43a65582\|77 085 348\|6248c5b9\|train\\run_ppocr"` | **0 matches** (current `25` / `250 000` / `240 000` / `27eb6fec…` / `37556a88…` present) |
 | `git ls-files` count | `git ls-files \| Measure-Object` | **573 tracked files** |
 | Key paths exist (`webapp/`, `train/`, `bench/`, `tools/`, `reports/archive/`, `research/cropper_detector/`) | `Test-Path` loop | **All present** |
 | Dataset `labels.jsonl` count in `out/` | `Get-ChildItem -Recurse -Filter labels.jsonl` | **12 files** (matches 12 rendered `out/` types) |
-| Dataset `labels.jsonl` count in `out_ru/` | Same | **9 files** |
-| Rows per `labels.jsonl` | `Get-Content ... \| Measure-Object` (loop over 21 files) | **10 000 each** → 210 000 total |
-| PNG counts per directory (`out/` subdirs, `out_ru/` subdirs) | `Get-ChildItem -Recurse -Filter *.png` per parent | `out/`: 120 000; `out_ru/` (excluding `real_shots/`): 90 000 (calculated from subdir totals: BotFilter 10 000 + CaptchaVerifyZ 10 000 + GalleryCaptcha 40 000 + LimboFilter 30 000 = 90 000). **Discrepancy note**: `README.md` says 200 000 published (20 types) — the 21st (`LimboFilter/digits`, 10 000 PNG) is on disk but not in HF Parquet. |
+| Dataset `labels.jsonl` count in `out_ru/` | Same | **13 files** |
+| Rows per `labels.jsonl` | Parsed all 25 files | **10 000 each** -> 250 000 total |
+| PNG counts per directory (`out/` subdirs, `out_ru/` subdirs) | `Get-ChildItem -Recurse -Filter *.png` per parent | `out/`: 120 000; `out_ru/`: 130 000 frames + 517 `real_shots/`. HF publish: 240 000 rows / 24 types / 13 parquet |
 | `AGENTS.md` not edited | Read lines 195–209 | **No edits made** (per brief T5) |
-| `agents/INDEX.json` rewritten | Read back after `write`; validated with `python -m json.tool` | **Valid JSON**; contains 21 types, 210 000 PNG, `universal_v1` info |
+| `agents/INDEX.json` rewritten | Read back after `write`; validated with `python -m json.tool` | **Valid JSON**; contains 25 types / 250 000 PNG on disk and 24 types / 240 000 rows published |
 | `llms.txt` updated | Read back; `Select-String` for old numbers (`23 000`, `43a65582`, `77 085 348`, `6248c5b9`, `6248c5b9`) | **0 stale matches**; all paths (`webapp/`, `train/finetune_ppocr.py`, etc.) verified by `Test-Path` |
 | `docs/ONBOARDING.md` updated | Read back; grep for old numbers (`46`, `23 000`, `43a65582`) | **Updated**; 0 stale references |
 | `docs/HOW_TO_TRAIN.md` spot-fixed | Read; grep for `run_ppocr` / `run_ppocr` / `6248c5b9` | **Fixed** where found; old `train/run_ppocr` references removed/replaced |
@@ -484,6 +493,8 @@ These are the measured disagreements found by comparing `agents/INDEX.md` (this 
 ---
 
 ## 10. Final report format (per brief §Report)
+
+> Historical report of the **2026-10-27** round; current numbers are in §4.1.
 
 ### 1. Changed files (only from "Владение" — my owned files)
 
@@ -531,16 +542,16 @@ See §9 (table). Key verifiable outputs:
 
 ### 5. Discrepancies (both figures — old vs new / measured vs documented)
 
-| Topic | Old figure (before round) | New / measured figure (2026-10-27) | Source of new figure | Status |
+| Topic | Old figure (before round) | New / measured figure (2026-12-06) | Source of new figure | Status |
 |---|---|---|---|---|
-| Types (dataset on disk) | 46 (generator source) / 34 (`out/`) / 12 (`out_ru/`) | **21** with PNG (12 `out/` + 9 `out_ru/`) | `labels.jsonl` count + PNG count | Fixed in docs |
-| Labelled PNG (disk) | 4600 (old 100/typ) / 200 000 (old published) | **210 000** (21 × 10 000) | `Get-ChildItem *.png` + `labels.jsonl` row count | Fixed in docs |
-| Published HF dataset | 200 000 PNG (20 types, `dd4d7479…`) | **200 000** — unchanged; missing `LimboFilter/digits` | `README.md` + `state-2026-10-27.md` | **Open**: 21st type (`digits`) not in Parquet |
+| Types (dataset on disk) | 46 (generator source) / 34 (`out/`) / 12 (`out_ru/`) | **25** with PNG (12 `out/` + 13 `out_ru/`) | `labels.jsonl` count + PNG count | Fixed in docs |
+| Labelled PNG (disk) | 23 000 (46 × 500) / 200 000 (old published) | **250 000** (25 × 10 000) | `Get-ChildItem *.png` + parsed `labels.jsonl` rows | Fixed in docs |
+| Published HF dataset | 200 000 rows (20 types, `dd4d7479…`) | **240 000 rows / 24 types / 13 parquet** (`baa9a717…`); missing `LimboFilter/digits` | `datasets-server.huggingface.co/size` + tree API | **Open**: `digits` not in parquet |
 | Model weights (published) | `43a65582…` / 77 085 348 B / 18 710 classes / α = 0.4 | `27eb6fec…` / **77 128 999 B** / **18 762** classes / **α = 1.0** (`universal_v1`) | `README.md` + `HANDOVER.md` + `state-2026-10-27.md` | Fixed in docs |
 | Cropper exact match | Not previously measured at 21-type scale | **62 %** (cropper) / **44 %** (whole frame) / **69 %** (oracle); 6/6 on owner's 6 real screenshots | `state-2026-10-27.md` (§3) | Documented in `INDEX.md` §3 |
-| `AGENTS.md` size | 18.6 KB (pre-round claim) | **19 996 bytes** (measured) | `(Get-Item AGENTS.md).Length` | Confirmed (< 20 KB budget) |
-| `llms.txt` old numbers | `23 000`, `43a65582`, `77 085 348`, `6248c5b9`, `run_ppocr` present | **All removed**; current numbers (`210 000`, `27eb6fec…`, `77 128 999`) present | `Select-String` (individual per file) | Fixed |
-| `ONBOARDING.md` old numbers | `46` types, `23 000`, `43a65582`, `77 085 348` | **Updated** to 21 / 210 000 / `27eb6fec…` / `77 128 999` | Read-back + grep | Fixed |
+| `AGENTS.md` size | 18.6 KB (pre-round claim) | **20 384 bytes** (measured) | `(Get-Item AGENTS.md).Length` | Confirmed (< 20 KB budget) |
+| `llms.txt` old numbers | `23 000`, `43a65582`, `77 085 348`, `6248c5b9`, `run_ppocr` present | **All removed**; current numbers (`250 000`, `240 000`, `27eb6fec…`, `77 128 999`) present | `Select-String` (individual per file) | Fixed |
+| `ONBOARDING.md` old numbers | `46` types, `23 000`, `43a65582`, `77 085 348` | **Updated** to 46 in tree / 25 on disk / 24 published, `250 000` / `240 000`, `27eb6fec…` / `77 128 999` | Read-back + grep | Fixed |
 | Webapp structure | `webapp/app.py` monolith (1016 lines) | **Modular**: `app.py` + 7 modules (`backends.py`, `cropper.py`, etc.) | `Get-ChildItem webapp` | Documented |
 | `eval_cropper.py` voting | Old copy without `answer_score` | **Fixed**: includes `answer_score` (form-based tie-break) | File read (`eval_cropper.py`) | Verified by inspection |
 | `reports/archive/` | Did not exist (pre-cleanup) | **Exists** (`reports/archive/2026-10-27-cleanup/`, 6 files moved) | `Get-ChildItem` + `git log` (`bb4cf7b`) | Documented |

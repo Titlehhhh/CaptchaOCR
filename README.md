@@ -4,13 +4,13 @@
 
 *Пять капч из датасета — картинки генераторов, а не скриншоты игры.*
 
-[![dataset](https://img.shields.io/badge/dataset-210k_PNG-blue)](https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset)
-[![types](https://img.shields.io/badge/types-21-informational)](https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset)
+[![dataset](https://img.shields.io/badge/dataset-240k_rows-blue)](https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset)
+[![types](https://img.shields.io/badge/types-24_published-informational)](https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset)
 [![model](https://img.shields.io/badge/model-PP--OCRv6_universal__v1-orange)](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6)
 ![end-to-end exact](https://img.shields.io/badge/end-to-end_exact-62%25-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT_%2B_upstream-blue)
 
-Нейросеть для распознавания капч Minecraft, обученная на датасете, который повторяет капчи настоящих антибот-плагинов. Код на Java из этого репозитория повторяет то, что рисуют 13 настоящих плагинов, и выдаёт 21 тип капч — 210 000 картинок, у каждой разметка: что игрок вводит и где строка с кодом. Как мерили точность — в `reports/`.
+Нейросеть для распознавания капч Minecraft, обученная на датасете, который повторяет капчи настоящих антибот-плагинов. Код на Java из этого репозитория описывает 46 типов капч; на диске отрендерено 25 типов — 250 000 картинок, у каждой разметка: что игрок вводит и где строка с кодом. На Hugging Face опубликовано 24 типа / 240 000 строк. Как мерили точность — в `reports/`.
 
 [Установка](#установка) · [Использование](#использование) · [Что скачать](#что-скачать) · [Результаты](#результаты) · [Что работает](#что-работает-и-что-нет) · [Карта](#карта-репозитория)
 
@@ -23,7 +23,7 @@ python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 ```
 
-Нужен Python 3.13 и пакеты из `requirements.txt` (`transformers` 5.19, `torch`); GPU не обязателен. Датасет занимает около 1,9 ГиБ, веса модели — 77 МБ. Генераторам нужен JDK 21.
+Нужен Python 3.13 и пакеты из `requirements.txt` (`transformers` 5.19, `torch`); GPU не обязателен. Датасет занимает около 2,9 ГБ, веса модели — 77 МБ. Генераторам нужен JDK 21.
 
 ## Использование
 
@@ -58,8 +58,8 @@ band = image.crop((x, y, x + w, y + h))
 
 ## Что скачать
 
-- **Датасет** — [Titlehhhh/captchaocr-dataset](https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset): 20 типов, 200 000 записей в 9 файлах Parquet; 21-й тип (`out_ru/LimboFilter/digits`) добавлен после публикации. Запись — картинка, код, который вводит игрок, и координаты строки с кодом.
-- **Модель** — [Titlehhhh/captchaocr-ppocrv6](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6): `universal_v1`. Точность мерили на уже вырезанных строках с кодом. Медиана по 18 типам (21 тип на диске минус три с числом прописью; они в замер не вошли) — 88,75 % полностью прочитанных строк; по всем 11 400 картинкам — 77,97 %.
+- **Датасет** — [Titlehhhh/captchaocr-dataset](https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset): **24 типа, 240 000 строк в 13 файлах Parquet**; 25-й тип (`out_ru/LimboFilter/digits`) добавлен после публикации. Запись — картинка, код, который вводит игрок, и координаты строки с кодом. В дереве генераторов 46 типов, на диске 25 — это три разных числа, не расхождение.
+- **Модель** — [Titlehhhh/captchaocr-ppocrv6](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6): `universal_v1`. Точность мерили на уже вырезанных строках с кодом. Медиана по 18 типам (25 на диске минус три с числом прописью и четыре `limbo-photo-3digit`, они в замер не вошли) — 88,75 % полностью прочитанных строк; по всем 11 400 картинкам — 77,97 %.
 - **Демо** — `.venv\Scripts\python webapp\app.py`, затем <http://127.0.0.1:8765/>. Работает офлайн, без сети.
 - **OpenAI-совместимый сервер** — `.venv-gpu\Scripts\python.exe webapp\openai_server.py --port 8000`, затем `POST /v1/chat/completions` с картинкой в `data:image/png;base64,...`; с `"background": true` запрос сразу возвращает задание, а `GET /v1/chat/completions/<id>` опрашивает его до `completed`/`failed`. Подробности — [`docs/OPENAI_SERVER.md`](docs/OPENAI_SERVER.md).
 

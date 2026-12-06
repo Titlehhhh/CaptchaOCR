@@ -1,23 +1,24 @@
 # CaptchaOCR
 
 > Лаборатория моделей для решения Minecraft-капч. Java-генераторы пиксель-в-пиксель повторяют
-> 23 чужих плагина, из них собрано **46 типов × 500 = 23 000** картинок с разметкой; свой
-> распознаватель CRNN+CTC обучается на этом датасете. На Hugging Face опубликованы и датасет
-> (`Titlehhhh/captchaocr-dataset`), и **модель с весами** (`Titlehhhh/captchaocr-ppocrv6`).
+> 23 чужих плагина и описывают **46 типов** капч. На диске отрендерено **25 типов × 10 000 =
+> 250 000** размеченных PNG; на Hugging Face опубликовано **24 типа / 240 000 строк в 13 parquet**
+> (`Titlehhhh/captchaocr-dataset`) и **модель с весами** (`Titlehhhh/captchaocr-ppocrv6`).
 > Ключевые измеренные факты:
-> **решает кроппер, а не модель** (на 29 типах с полосой `PP-OCRv6_medium_rec` даёт 0.552 exact
-> match по полосе и 0.035 по целому кадру — в 16 раз хуже);
-> **дообучение само по себе вредит** (0.588 → 0.480 медианы), а **интерполяция весов с базой
-> (WiSE-FT α = 0.4) помогает** — 0.638 медиана / 0.612 micro (это и опубликовано);
+> **решает кроппер, а не модель** (на архивном рендере 21 типа `PP-OCRv6_medium_rec` даёт 0.552 exact по полосе
+> против 0.035 по целому кадру);
+> **опубликована `universal_v1`**: median exact **0.8875**, CER 0.0344, micro 0.7797, α = 1.0
+> (без интерполяции весов) на 18 типах / 11 400 примерах; прежняя публикация WiSE-FT α = 0.4
+> (median 0.638) — только история;
 > наш CRNN+CTC: 1.000 на типах, на которых учили, и 0.372 / 0.381 на невиданных — узкое место
 > в данных, а не в архитектуре.
 
 ## Правила и состояние
 
 - [AGENTS.md](AGENTS.md): правила репозитория. Главный агент — оркестратор, работу отдаёт субагентам; один файл — один агент; команды и ловушки машины.
-- [CONTINUE.md](CONTINUE.md): **промпт для следующей сессии** — что за проект, на чём остановились, что делать дальше.
+- `CONTINUE.md` — удалён 06.12.2026, лежит в архиве вне репозитория.
 - [HANDOVER.md](HANDOVER.md): состояние проекта, что уже сделано, что делать дальше.
-- [agents/INDEX.md](agents/INDEX.md): индекс репозитория — где что лежит, 46 типов, измеренные команды, расхождения между документами и реальностью.
+- [agents/INDEX.md](agents/INDEX.md): индекс репозитория — где что лежит, измеренные команды, расхождения между документами и реальностью.
 - [agents/AGENT_LOG.md](agents/AGENT_LOG.md): протокол субагента, таблица владения файлами, журнал сессий.
 - [agents/DSH_HARNESS.md](agents/DSH_HARNESS.md): что DeepSeek Harness читает из репозитория (AGENTS.md, лимит 64 КБ, корни скиллов) и что не читает.
 - [agents/REPO_CONVENTIONS_RESEARCH.md](agents/REPO_CONVENTIONS_RESEARCH.md): как принято устраивать репозиторий для ИИ-агентов (arXiv:2602.11988, llms.txt, agents.md) и наши вердикты.
@@ -25,11 +26,12 @@
 
 ## Данные
 
-- [dataset/out](dataset/out): 34 типа от 18 плагинов, **17 000** картинок. Путь: `dataset/out/<owner>/<repo>/<type>/NNN.png` + `labels.jsonl`.
-- [dataset/out_ru](dataset/out_ru): 12 типов группы GalleryCaptcha, **6 000** картинок + **517** эталонных скриншотов в `real_shots/` (на диске только, **не публикуются**).
-- Итого: **46 типов × 500 = 23 000** размеченных PNG, 46 файлов `labels.jsonl` по 500 строк.
-- [dataset/generator](dataset/generator): Java 21, генераторы 18 плагинов. [dataset/generator_ru](dataset/generator_ru): ещё 5. Правила — [dataset/generator/AGENTS.md](dataset/generator/AGENTS.md).
-- [dataset/samples](dataset/samples): витрина, 230 PNG + `dataset/samples/index.html` — выдержка 5 картинок на тип из **текущего** рендера (500 на тип, 22.10.2026).
+- [dataset/out](dataset/out): 12 типов, **120 000** картинок. Путь: `dataset/out/<owner>/<repo>/<type>/NNN.png` + `labels.jsonl`.
+- [dataset/out_ru](dataset/out_ru): 13 типов, **130 000** картинок + **517** эталонных скриншотов в `real_shots/` (на диске только, **не публикуются**).
+- Итого на диске: **25 типов × 10 000 = 250 000** размеченных PNG, 25 файлов `labels.jsonl`.
+- Опубликовано на HF: **24 типа / 240 000 строк** в 13 parquet; не опубликован `out_ru/LimboFilter/digits`.
+- [dataset/generator](dataset/generator): Java 21, генераторы 18 плагинов. [dataset/generator_ru](dataset/generator_ru): ещё 5. В дереве генераторов **46 типов**. Правила — [dataset/generator/AGENTS.md](dataset/generator/AGENTS.md).
+- [dataset/samples](dataset/samples): витрина, 230 PNG + `dataset/samples/index.html` — выдержка 5 картинок на тип из прежнего рендера (46 типов, 22.10.2026), **не совпадает** с текущими 25 типами.
 - `labels.jsonl`: поля `file, plugin, captcha, answer, text, prompt, roi, width, height, source`. `text` — что нарисовано, `answer` — что вводит игрок, `roi` — полоса с ответом.
 - **Датасет — артефакт машины:** генераторы не засеяны, пересборка даёт другие сэмплы.
 
@@ -38,7 +40,7 @@
 - [train/](train): CRNN+CTC и трейнер. [train/AGENTS.md](train/AGENTS.md): запуск экспериментов, плато CTC, правило полосы. [train/README.md](train/README.md): флаги.
 - [train/finetune_ppocr.py](train/finetune_ppocr.py): дообучение PP-OCRv6 (`--resume`, `--zero-step`, `--init-from`).
 - [train/soup_eval.py](train/soup_eval.py): **шаг 2 рецепта** — интерполяция весов с базой (WiSE-FT), сетка α.
-- [train/export_ppocr_hf.py](train/export_ppocr_hf.py): **шаг 3** — экспорт дообученных весов в папку Hugging Face (`--soup-alpha`, по умолчанию 0.4). Отслеживаемая копия `train/run_ppocr/export_hf.py` (тот каталог вне git).
+- [train/export_ppocr_hf.py](train/export_ppocr_hf.py): **шаг 3** — экспорт дообученных весов в папку Hugging Face (`--soup-alpha`; для текущей `universal_v1` — 1.0, без интерполяции).
 - [train/export_hf.py](train/export_hf.py): экспорт нашего CRNN в самостоятельный репозиторий HF (+ ONNX + самопроверка).
 - [bench/](bench): харнессы бенчмарков. [bench/bench_models.py](bench/bench_models.py): единый протокол измерения всех моделей.
 - [tools/](tools): чекеры меток и полос, анализ группы типов GalleryCaptcha, отчёты.
@@ -69,18 +71,18 @@
 - [reports/HTML/index.html](reports/HTML/index.html): **единственный browsable-отчёт** — 46 типов картинками, таблицы моделей, все замеры, runbook.
 - [reports/README.md](reports/README.md): индекс всех отчётов; что актуально, что устарело, что в архиве.
 - [reports/bench_models/](reports/bench_models): измеренные результаты по единому протоколу (12 чужих моделей × 2 режима входа).
-- [reports/TRAINING_PPOCR_V6_BIG.md](reports/TRAINING_PPOCR_V6_BIG.md): дообучение PP-OCRv6 + интерполяция (0.588 → 0.480 → **0.638**).
+- [reports/TRAINING_PPOCR_V6_BIG.md](reports/TRAINING_PPOCR_V6_BIG.md): дообучение PP-OCRv6 + интерполяция (0.588 → 0.480 → **0.638**); это **прежняя** публикация, текущая `universal_v1` — α = 1.0, median 0.8875.
 - [reports/TRAINING_CRNN_BIG.md](reports/TRAINING_CRNN_BIG.md): наш CRNN+CTC — 1.000 на обученных типах, 0.372 / 0.381 на невиданных.
-- [reports/TRAINING_TROCR_BIG.md](reports/TRAINING_TROCR_BIG.md): TrOCR-small — не лучше и в 5 раз медленнее.
-- [reports/HF_DATASET_UPLOAD.md](reports/HF_DATASET_UPLOAD.md): публикация датасета (23 000 PNG, коммит `6248c5b9…`, sha256-сверка каждого файла).
-- [reports/HF_MODEL_UPLOAD.md](reports/HF_MODEL_UPLOAD.md): публикация весов модели (8 файлов, 77 085 348 Б, коммит `43a65582…`).
+- TrOCR-small: отчёт удалён коммитом `b13eabb`; результат — нулевой шаг median 0.000, после одной эпохи 0.002, в 5 раз медленнее PP-OCRv6 — зафиксирован в `HANDOVER.md` §3.4 и `reports/README.md`.
+- [reports/HF_DATASET_UPLOAD.md](reports/HF_DATASET_UPLOAD.md): публикация датасета (23 000 PNG, коммит `6248c5b9…`, sha256-сверка каждого файла) — **историческое**; на HF сейчас parquet-версия 240 000 строк / 24 типа.
+- [reports/HF_MODEL_UPLOAD.md](reports/HF_MODEL_UPLOAD.md): публикация весов модели (8 файлов, 77 085 348 Б, коммит `43a65582…`) — **историческое**; текущие веса — `universal_v1`.
 - [reports/WEBAPP.md](reports/WEBAPP.md): браузерная демка.
 - [reports/archive/](reports/archive): 25 заменённых отчётов; карта переездов — в [reports/archive/README.md](reports/archive/README.md).
 
 ## Опубликовано на Hugging Face
 
-- Датасет: <https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset> — 23 000 PNG + 46 `labels.jsonl`.
-- Модель (с весами): <https://huggingface.co/Titlehhhh/captchaocr-ppocrv6> — PP-OCRv6_medium_rec + WiSE-FT α = 0.4.
+- Датасет: <https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset> — 240 000 строк в 13 parquet, 24 типа (не опубликован `out_ru/LimboFilter/digits`).
+- Модель (с весами): <https://huggingface.co/Titlehhhh/captchaocr-ppocrv6> — `universal_v1`, PP-OCRv6_medium_rec без интерполяции весов (α = 1.0).
 
 ## Команды (Windows, JDK 21 через `JAVA_HOME`, `build.ps1` запустить нельзя)
 

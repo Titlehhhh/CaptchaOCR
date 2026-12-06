@@ -289,7 +289,7 @@ VERIFY: OK
 
 **Изменены:** `reports/HTML/make_report.py` (подпись «модель: …» на листах; guard `real_shots`
 сохранён), `reports/HTML/index.html` (пересобрана), `reports/HTML/img/sheet_01..03.png`
-(перерисованы), `reports/HTML/img/types.json`, `reports/HTML/img/types_table.html`.
+(перерисованы; локальные копии удалены 06.12.2026, на HF листы остаются), `reports/HTML/img/types.json`, `reports/HTML/img/types_table.html`.
 
 **На Hugging Face:** `Titlehhhh/captchaocr-dataset` — три листа в `gallery/` и блок «Gallery» в
 `README.md` (коммит `13765ca7…`). Репозиторий модели не тронут.
