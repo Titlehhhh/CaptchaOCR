@@ -1,0 +1,112 @@
+{
+ "checkpoint": "C:\\Users\\Title\\Projects\\CaptchaModel\\train\\runs\\ppocrv6\\universal_v1\\best.pt",
+ "device": "cuda",
+ "old_types": {
+  "aggregate": {
+   "types": 10,
+   "items": 3000,
+   "exact_match_median": 0.9067,
+   "cer_median": 0.0288,
+   "exact_match_micro": 0.7997,
+   "cer_micro": 0.1313
+  },
+  "per_type": {
+   "out/Archy-X/Krypton/map": {
+    "n": 300,
+    "exact_match": 1.0,
+    "exact_match_raw": 1.0,
+    "cer": 0.0
+   },
+   "out/JSH32/Minecaptcha/map": {
+    "n": 300,
+    "exact_match": 0.9067,
+    "exact_match_raw": 0.9067,
+    "cer": 0.025
+   },
+   "out/haq/mapcha/map": {
+    "n": 300,
+    "exact_match": 0.9567,
+    "exact_match_raw": 0.9567,
+    "cer": 0.0108
+   },
+   "out/jonesdevelopment/sonar/standard": {
+    "n": 300,
+    "exact_match": 0.6033,
+    "exact_match_raw": 0.6033,
+    "cer": 0.1497
+   },
+   "out_ru/BotFilter/map": {
+    "n": 300,
+    "exact_match": 0.81,
+    "exact_match_raw": 0.81,
+    "cer": 0.0525
+   },
+   "out_ru/CaptchaVerifyZ/map": {
+    "n": 300,
+    "exact_match": 0.9767,
+    "exact_match_raw": 0.9767,
+    "cer": 0.0047
+   },
+   "out_ru/GalleryCaptcha/ru-symbols": {
+    "n": 300,
+    "exact_match": 0.9067,
+    "exact_match_raw": 0.9067,
+    "cer": 0.0333
+   },
+   "out_ru/GalleryCaptcha/ru-web": {
+    "n": 300,
+    "exact_match": 0.96,
+    "exact_match_raw": 0.96,
+    "cer": 0.008
+   },
+   "out_ru/LimboFilter/digits": {
+    "n": 300,
+    "exact_match": 0.8767,
+    "exact_match_raw": 0.8767,
+    "cer": 0.0325
+   },
+   "out_ru/LimboFilter/map": {
+    "n": 300,
+    "exact_match": 0.0,
+    "exact_match_raw": 0.0,
+    "cer": 0.9968
+   }
+  }
+ },
+ "new_types": {
+  "aggregate": {
+   "types": 4,
+   "items": 1200,
+   "exact_match_median": 0.8983,
+   "cer_median": 0.035,
+   "exact_match_micro": 0.9008,
+   "cer_micro": 0.0342
+  },
+  "per_type": {
+   "out_ru/limbo-photo-3digit/bold": {
+    "n": 300,
+    "exact_match": 0.89,
+    "exact_match_raw": 0.89,
+    "cer": 0.0389
+   },
+   "out_ru/limbo-photo-3digit/flat": {
+    "n": 300,
+    "exact_match": 0.9333,
+    "exact_match_raw": 0.9333,
+    "cer": 0.0244
+   },
+   "out_ru/limbo-photo-3digit/shadow-filled": {
+    "n": 300,
+    "exact_match": 0.9067,
+    "exact_match_raw": 0.9067,
+    "cer": 0.0311
+   },
+   "out_ru/limbo-photo-3digit/shadow-hollow": {
+    "n": 300,
+    "exact_match": 0.8733,
+    "exact_match_raw": 0.8733,
+    "cer": 0.0422
+   }
+  }
+ }
+}

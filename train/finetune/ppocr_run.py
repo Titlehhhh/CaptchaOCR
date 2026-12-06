@@ -49,6 +49,11 @@ def main():
     ap.add_argument("--norm", choices=("paddle", "imagenet"), default="paddle")
     ap.add_argument("--glyph-scale", choices=("band", "glyph"), default="band")
     ap.add_argument("--no-augment", action="store_true")
+    ap.add_argument("--augment-strong", action="store_true",
+                    help="add tilt, horizontal stretch and gaussian noise on top of the "
+                         "default jpeg/brightness/contrast augmentation (training only)")
+    ap.add_argument("--freeze-stages", type=int, default=0,
+                    help="freeze the stem and the first N backbone blocks (0 = train all)")
     ap.add_argument("--no-amp", action="store_true")
     ap.add_argument("--save-every", type=int, default=100, help="checkpoint every N steps")
     ap.add_argument("--eval-every", type=int, default=2, help="evaluate every N epochs")
@@ -150,6 +155,18 @@ def main():
             log(f"--expand-charset: head output layer replaced, now {new_head.out_features} classes")
     save_char_list = bool(args.expand_charset) or ckpt_char_list is not None
 
+    if args.freeze_stages > 0:
+        backbone = model.model.backbone.encoder
+        frozen = [backbone.convolution] + list(backbone.blocks[:args.freeze_stages])
+        n_frozen = 0
+        for module in frozen:
+            for param in module.parameters():
+                param.requires_grad = False
+                n_frozen += param.numel()
+        n_total = sum(p.numel() for p in model.parameters())
+        log(f"--freeze-stages {args.freeze_stages}: frozen {n_frozen} of {n_total} parameters "
+            f"(stem + blocks 0..{args.freeze_stages - 1})")
+
     train_types, val_types, dropped, stats = build_split(args, vocab)
     if args.include_types:
         train_types = [t for t in train_types if any(p in t[0] for p in args.include_types)]
@@ -218,7 +235,8 @@ def main():
         f"(of which on eval loader: {len(val_items)})")
 
     ds_kw = dict(vocab=vocab, norm=args.norm, glyph_scale=args.glyph_scale)
-    train_ds = PPOCRDataset(train_items, augment=not args.no_augment, seed=args.seed, **ds_kw)
+    train_ds = PPOCRDataset(train_items, augment=not args.no_augment, seed=args.seed,
+                            augment_strong=args.augment_strong, **ds_kw)
     eval_ds = PPOCRDataset(eval_items, augment=False, **ds_kw)
 
     loader_kw = dict(num_workers=args.workers, pin_memory=True, collate_fn=collate,

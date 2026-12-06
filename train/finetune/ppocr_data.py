@@ -153,13 +153,14 @@ class PPOCRDataset(torch.utils.data.Dataset):
 
     def __init__(self, items, vocab, glyph_height=IMG_HEIGHT, max_width=MAX_WIDTH,
                  augment=False, seed=0, norm="paddle", glyph_scale="band",
-                 bgr=True, min_width=16):
+                 bgr=True, min_width=16, augment_strong=False):
         self.items = items
         self.vocab = vocab
         self.glyph_height = glyph_height
         self.max_width = max_width
         self.min_width = min_width
         self.augment = augment
+        self.augment_strong = augment_strong
         self.norm = norm
         self.glyph_scale = glyph_scale
         self.bgr = bgr
@@ -191,6 +192,29 @@ class PPOCRDataset(torch.utils.data.Dataset):
             img = ImageEnhance.Brightness(img).enhance(r.uniform(0.8, 1.2))
         if r.random() < 0.5:
             img = ImageEnhance.Contrast(img).enhance(r.uniform(0.8, 1.2))
+        if self.augment_strong:
+            img = self._augment_strong(img)
+        return img
+
+    def _augment_strong(self, img):
+        r = self.rng
+        if r.random() < 0.6:
+            grey = np.asarray(img.convert("L"), dtype=np.uint8)
+            fill = int(np.median(grey))
+            angle = r.uniform(-4.0, 4.0)
+            img = img.rotate(angle, resample=Image.BILINEAR, expand=False,
+                             fillcolor=(fill, fill, fill))
+        if r.random() < 0.6:
+            stretch = r.uniform(1.0, 1.35)
+            width = max(8, int(round(img.width * stretch)))
+            img = img.resize((width, img.height), Image.BILINEAR)
+        if r.random() < 0.4:
+            sigma = r.uniform(2.0, 8.0)
+            generator = np.random.default_rng(r.randint(0, 2 ** 31 - 1))
+            arr = np.asarray(img, dtype=np.float32)
+            noise = generator.normal(0.0, sigma, arr.shape)
+            arr = np.clip(arr + noise, 0.0, 255.0).astype(np.uint8)
+            img = Image.fromarray(arr, mode="RGB")
         return img
 
     @staticmethod

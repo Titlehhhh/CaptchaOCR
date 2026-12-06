@@ -1,0 +1,518 @@
+{
+ "checkpoint": "C:\\Users\\Title\\Projects\\CaptchaModel\\train\\runs\\ppocrv6\\limbo_photo\\soup_0.3.pt",
+ "device": "cuda",
+ "real_frame": {
+  "summary": {
+   "n": 20,
+   "verified_n": 6,
+   "verified_exact": 4,
+   "labelled_n": 19,
+   "labelled_agreement": 14,
+   "predicted_codes": [
+    "965",
+    "728",
+    "033",
+    "875",
+    "105",
+    "546",
+    "4807",
+    "6701",
+    "538",
+    "289",
+    "405",
+    "810",
+    "773",
+    "047",
+    "581",
+    "458",
+    "086",
+    "697",
+    "427",
+    "154"
+   ]
+  },
+  "items": [
+   {
+    "file": "verified-20261118-1300-unknown.png",
+    "verified": true,
+    "label": "965",
+    "labelSource": "server-accepted",
+    "pred": "965",
+    "confidence": 0.9833
+   },
+   {
+    "file": "candy-20261118-205818-NatashaNikolaev.png",
+    "verified": false,
+    "label": "728",
+    "labelSource": "ocr-prediction",
+    "pred": "728",
+    "confidence": 1.0
+   },
+   {
+    "file": "candy-20261118-205906-RodionBorisov.png",
+    "verified": false,
+    "label": "033",
+    "labelSource": "ocr-prediction",
+    "pred": "033",
+    "confidence": 0.9994
+   },
+   {
+    "file": "candy-20261118-205954-gavril_zaitsev.png",
+    "verified": false,
+    "label": "4875",
+    "labelSource": "ocr-prediction",
+    "pred": "875",
+    "confidence": 0.8496
+   },
+   {
+    "file": "candy-20261118-210059-LubaMakarov.png",
+    "verified": false,
+    "label": "105",
+    "labelSource": "ocr-prediction",
+    "pred": "105",
+    "confidence": 0.9961
+   },
+   {
+    "file": "candy-20261118-210144-luna9665.png",
+    "verified": false,
+    "label": "946",
+    "labelSource": "ocr-prediction",
+    "pred": "546",
+    "confidence": 0.6181
+   },
+   {
+    "file": "candy-20261118-210232-SabinaKnight.png",
+    "verified": false,
+    "label": null,
+    "labelSource": "none",
+    "pred": "4807",
+    "confidence": 0.6775
+   },
+   {
+    "file": "candy-20261118-210321-YanKalinin.png",
+    "verified": false,
+    "label": "670",
+    "labelSource": "ocr-prediction",
+    "pred": "6701",
+    "confidence": 0.6617
+   },
+   {
+    "file": "candy-20261118-210409-anya_rybakov.png",
+    "verified": false,
+    "label": "538",
+    "labelSource": "ocr-prediction",
+    "pred": "538",
+    "confidence": 0.9999
+   },
+   {
+    "file": "candy-20261118-210503-OlesyaSun.png",
+    "verified": false,
+    "label": "289",
+    "labelSource": "ocr-prediction",
+    "pred": "289",
+    "confidence": 1.0
+   },
+   {
+    "file": "candy-20261118-210549-RobertZaitsev.png",
+    "verified": false,
+    "label": "405",
+    "labelSource": "ocr-prediction",
+    "pred": "405",
+    "confidence": 0.9997
+   },
+   {
+    "file": "candy-20261118-210635-NadyaSolnce.png",
+    "verified": false,
+    "label": "810",
+    "labelSource": "ocr-prediction",
+    "pred": "810",
+    "confidence": 0.7675
+   },
+   {
+    "file": "candy-20261118-210724-SavvaZhukov.png",
+    "verified": false,
+    "label": "773",
+    "labelSource": "ocr-prediction",
+    "pred": "773",
+    "confidence": 0.9994
+   },
+   {
+    "file": "candy-20261118-210813-Bragin1.png",
+    "verified": false,
+    "label": "047",
+    "labelSource": "ocr-prediction",
+    "pred": "047",
+    "confidence": 0.9995
+   },
+   {
+    "file": "candy-20261118-210901-NadyaZhdanov.png",
+    "verified": false,
+    "label": "581",
+    "labelSource": "ocr-prediction",
+    "pred": "581",
+    "confidence": 0.9998
+   },
+   {
+    "file": "solve-20261118-212604-killer7.png",
+    "verified": true,
+    "label": "458",
+    "labelSource": "server-accepted",
+    "pred": "458",
+    "confidence": 0.9961
+   },
+   {
+    "file": "solve-20261118-212659-leonid_mironov.png",
+    "verified": true,
+    "label": "686",
+    "labelSource": "server-accepted",
+    "pred": "086",
+    "confidence": 0.7836
+   },
+   {
+    "file": "solve-20261118-212812-LizaFedorov.png",
+    "verified": true,
+    "label": "897",
+    "labelSource": "server-accepted",
+    "pred": "697",
+    "confidence": 0.7065
+   },
+   {
+    "file": "solve-20261118-212924-kamila_andreev.png",
+    "verified": true,
+    "label": "427",
+    "labelSource": "server-accepted",
+    "pred": "427",
+    "confidence": 0.998
+   },
+   {
+    "file": "solve-20261118-213035-RosaEliseev.png",
+    "verified": true,
+    "label": "154",
+    "labelSource": "server-accepted",
+    "pred": "154",
+    "confidence": 0.9997
+   }
+  ]
+ },
+ "real_cropper": {
+  "summary": {
+   "n": 20,
+   "verified_n": 6,
+   "verified_exact": 6,
+   "labelled_n": 19,
+   "labelled_agreement": 18,
+   "predicted_codes": [
+    "965",
+    "728",
+    "033",
+    "875",
+    "105",
+    "946",
+    "480",
+    "670",
+    "538",
+    "289",
+    "405",
+    "810",
+    "773",
+    "047",
+    "581",
+    "458",
+    "686",
+    "897",
+    "427",
+    "154"
+   ]
+  },
+  "items": [
+   {
+    "file": "verified-20261118-1300-unknown.png",
+    "verified": true,
+    "label": "965",
+    "labelSource": "server-accepted",
+    "pred": "965",
+    "confidence": 1.0,
+    "cropMethod": "keep:((126, 54, 152),)"
+   },
+   {
+    "file": "candy-20261118-205818-NatashaNikolaev.png",
+    "verified": false,
+    "label": "728",
+    "labelSource": "ocr-prediction",
+    "pred": "728",
+    "confidence": 1.0,
+    "cropMethod": "keep:((34, 34, 135),)"
+   },
+   {
+    "file": "candy-20261118-205906-RodionBorisov.png",
+    "verified": false,
+    "label": "033",
+    "labelSource": "ocr-prediction",
+    "pred": "033",
+    "confidence": 0.9994,
+    "cropMethod": "crop:((255, 255, 255),)"
+   },
+   {
+    "file": "candy-20261118-205954-gavril_zaitsev.png",
+    "verified": false,
+    "label": "4875",
+    "labelSource": "ocr-prediction",
+    "pred": "875",
+    "confidence": 0.9654,
+    "cropMethod": "crop:((20, 12, 8),)"
+   },
+   {
+    "file": "candy-20261118-210059-LubaMakarov.png",
+    "verified": false,
+    "label": "105",
+    "labelSource": "ocr-prediction",
+    "pred": "105",
+    "confidence": 1.0,
+    "cropMethod": "ink-box"
+   },
+   {
+    "file": "candy-20261118-210144-luna9665.png",
+    "verified": false,
+    "label": "946",
+    "labelSource": "ocr-prediction",
+    "pred": "946",
+    "confidence": 0.9128,
+    "cropMethod": "ink-box"
+   },
+   {
+    "file": "candy-20261118-210232-SabinaKnight.png",
+    "verified": false,
+    "label": null,
+    "labelSource": "none",
+    "pred": "480",
+    "confidence": 0.8339,
+    "cropMethod": "ink-box"
+   },
+   {
+    "file": "candy-20261118-210321-YanKalinin.png",
+    "verified": false,
+    "label": "670",
+    "labelSource": "ocr-prediction",
+    "pred": "670",
+    "confidence": 1.0,
+    "cropMethod": "keep:((126, 54, 152),)"
+   },
+   {
+    "file": "candy-20261118-210409-anya_rybakov.png",
+    "verified": false,
+    "label": "538",
+    "labelSource": "ocr-prediction",
+    "pred": "538",
+    "confidence": 0.9999,
+    "cropMethod": "crop:((255, 255, 255),)"
+   },
+   {
+    "file": "candy-20261118-210503-OlesyaSun.png",
+    "verified": false,
+    "label": "289",
+    "labelSource": "ocr-prediction",
+    "pred": "289",
+    "confidence": 1.0,
+    "cropMethod": "keep:((0, 153, 41),)"
+   },
+   {
+    "file": "candy-20261118-210549-RobertZaitsev.png",
+    "verified": false,
+    "label": "405",
+    "labelSource": "ocr-prediction",
+    "pred": "405",
+    "confidence": 1.0,
+    "cropMethod": "keep4:((0, 153, 41),)"
+   },
+   {
+    "file": "candy-20261118-210635-NadyaSolnce.png",
+    "verified": false,
+    "label": "810",
+    "labelSource": "ocr-prediction",
+    "pred": "810",
+    "confidence": 0.9996,
+    "cropMethod": "keep:((126, 54, 152),)"
+   },
+   {
+    "file": "candy-20261118-210724-SavvaZhukov.png",
+    "verified": false,
+    "label": "773",
+    "labelSource": "ocr-prediction",
+    "pred": "773",
+    "confidence": 0.9997,
+    "cropMethod": "keep4:((0, 153, 41),)"
+   },
+   {
+    "file": "candy-20261118-210813-Bragin1.png",
+    "verified": false,
+    "label": "047",
+    "labelSource": "ocr-prediction",
+    "pred": "047",
+    "confidence": 1.0,
+    "cropMethod": "keep:((20, 12, 8),)"
+   },
+   {
+    "file": "candy-20261118-210901-NadyaZhdanov.png",
+    "verified": false,
+    "label": "581",
+    "labelSource": "ocr-prediction",
+    "pred": "581",
+    "confidence": 1.0,
+    "cropMethod": "keep:((180, 0, 0),)"
+   },
+   {
+    "file": "solve-20261118-212604-killer7.png",
+    "verified": true,
+    "label": "458",
+    "labelSource": "server-accepted",
+    "pred": "458",
+    "confidence": 1.0,
+    "cropMethod": "keep:((162, 162, 36),)"
+   },
+   {
+    "file": "solve-20261118-212659-leonid_mironov.png",
+    "verified": true,
+    "label": "686",
+    "labelSource": "server-accepted",
+    "pred": "686",
+    "confidence": 0.9999,
+    "cropMethod": "keep:((162, 162, 36),)"
+   },
+   {
+    "file": "solve-20261118-212812-LizaFedorov.png",
+    "verified": true,
+    "label": "897",
+    "labelSource": "server-accepted",
+    "pred": "897",
+    "confidence": 0.9999,
+    "cropMethod": "keep:((126, 54, 152),)"
+   },
+   {
+    "file": "solve-20261118-212924-kamila_andreev.png",
+    "verified": true,
+    "label": "427",
+    "labelSource": "server-accepted",
+    "pred": "427",
+    "confidence": 1.0,
+    "cropMethod": "keep:((34, 34, 135),)"
+   },
+   {
+    "file": "solve-20261118-213035-RosaEliseev.png",
+    "verified": true,
+    "label": "154",
+    "labelSource": "server-accepted",
+    "pred": "154",
+    "confidence": 0.9998,
+    "cropMethod": "crop:((20, 12, 8),)"
+   }
+  ]
+ },
+ "old_types": {
+  "aggregate": {
+   "types": 10,
+   "items": 3000,
+   "exact_match_median": 0.905,
+   "cer_median": 0.03,
+   "exact_match_micro": 0.8003,
+   "cer_micro": 0.1312
+  },
+  "per_type": {
+   "out/Archy-X/Krypton/map": {
+    "n": 300,
+    "exact_match": 1.0,
+    "exact_match_raw": 1.0,
+    "cer": 0.0
+   },
+   "out/JSH32/Minecaptcha/map": {
+    "n": 300,
+    "exact_match": 0.9133,
+    "exact_match_raw": 0.9133,
+    "cer": 0.0233
+   },
+   "out/haq/mapcha/map": {
+    "n": 300,
+    "exact_match": 0.96,
+    "exact_match_raw": 0.96,
+    "cer": 0.01
+   },
+   "out/jonesdevelopment/sonar/standard": {
+    "n": 300,
+    "exact_match": 0.5967,
+    "exact_match_raw": 0.5967,
+    "cer": 0.1558
+   },
+   "out_ru/BotFilter/map": {
+    "n": 300,
+    "exact_match": 0.8433,
+    "exact_match_raw": 0.8433,
+    "cer": 0.0405
+   },
+   "out_ru/CaptchaVerifyZ/map": {
+    "n": 300,
+    "exact_match": 0.97,
+    "exact_match_raw": 0.97,
+    "cer": 0.006
+   },
+   "out_ru/GalleryCaptcha/ru-symbols": {
+    "n": 300,
+    "exact_match": 0.8967,
+    "exact_match_raw": 0.8967,
+    "cer": 0.0367
+   },
+   "out_ru/GalleryCaptcha/ru-web": {
+    "n": 300,
+    "exact_match": 0.96,
+    "exact_match_raw": 0.96,
+    "cer": 0.008
+   },
+   "out_ru/LimboFilter/digits": {
+    "n": 300,
+    "exact_match": 0.8633,
+    "exact_match_raw": 0.8633,
+    "cer": 0.0367
+   },
+   "out_ru/LimboFilter/map": {
+    "n": 300,
+    "exact_match": 0.0,
+    "exact_match_raw": 0.0,
+    "cer": 0.9951
+   }
+  }
+ },
+ "new_types": {
+  "aggregate": {
+   "types": 4,
+   "items": 1200,
+   "exact_match_median": 0.935,
+   "cer_median": 0.0228,
+   "exact_match_micro": 0.9292,
+   "cer_micro": 0.0247
+  },
+  "per_type": {
+   "out_ru/limbo-photo-3digit/bold": {
+    "n": 300,
+    "exact_match": 0.9267,
+    "exact_match_raw": 0.9267,
+    "cer": 0.0267
+   },
+   "out_ru/limbo-photo-3digit/flat": {
+    "n": 300,
+    "exact_match": 0.9467,
+    "exact_match_raw": 0.9467,
+    "cer": 0.0189
+   },
+   "out_ru/limbo-photo-3digit/shadow-filled": {
+    "n": 300,
+    "exact_match": 0.9433,
+    "exact_match_raw": 0.9433,
+    "cer": 0.0189
+   },
+   "out_ru/limbo-photo-3digit/shadow-hollow": {
+    "n": 300,
+    "exact_match": 0.9,
+    "exact_match_raw": 0.9,
+    "cer": 0.0344
+   }
+  }
+ }
+}
