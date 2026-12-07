@@ -24,9 +24,9 @@ train/*/ckpt/
 # Read by DeepSeek Harness at launch; the project copy sits next to the repo.
 .env
 
-# The dataset images live on Hugging Face, not in git (ADR 0004). 23 000 PNG = 218 MB;
-# the git history keeps every revision forever, so the payload does not belong here.
-# The labels, the generators and the per-type samples under dataset/samples/ stay tracked.
+# The dataset images live on Hugging Face, not in git: 25 types x 10 000 PNG.
+# The git history keeps every revision forever, so the payload does not belong here.
+# The labels and the generators stay tracked.
 dataset/out/**/*.png
 dataset/out_ru/**/*.png
 
@@ -40,7 +40,7 @@ tmp/
 Thumbs.db
 
 # Upstream binaries and decompiler output: large, re-downloadable, and the extracted
-# BotFilter reference shots are no longer published (they live on disk only, see ADR 0004)
+# BotFilter reference shots are not published (they live on disk only).
 research/cfr.jar
 research/cvz*/
 research/jars/
@@ -50,7 +50,7 @@ research/tools/__pycache__/
 
 # AGPL-3.0 decompilation of Elytrium/LimboFilter (upstream headers intact). Not
 # redistributable in this repository: the plugin is open, its sources are not ours.
-# Kept on disk only - see research/README.md.
+# Kept on disk only.
 research/limbofilter/
 
 # Output of research/DiffCaptchaVerifyZ.java - byte-identical to research/refout/
@@ -77,7 +77,3 @@ dataset/eval_fresh/
 # Данные прогонов и опубликованные веса - на диске и на HF, не в git
 train/runs/
 train/published/
-
-# The gallery thumbnails are a derived output of reports/HTML/make_gallery.py
-# (copies of dataset pictures, which live on Hugging Face - ADR 0004).
-reports/HTML/img/t/**/*.png

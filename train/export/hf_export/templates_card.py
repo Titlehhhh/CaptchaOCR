@@ -185,8 +185,8 @@ processor avoid every API that changed between them, and the processor is a sing
 
 * **the weights, the code and the model card: MIT** (see `LICENSE`).
 * **the dataset is not MIT.** It is published per licence family, because the upstream
-  plugins do not share one licence. See `reports/HF_RELEASE.md` in the CaptchaOCR
-  repository for the split, and the dataset repositories for the per-row provenance.
+  plugins do not share one licence. The dataset repositories carry the split and the
+  per-row provenance.
 * A user of the **dataset** must comply with the licence of the plugin the row came
   from. A user of the **weights** only has to comply with MIT.
 """

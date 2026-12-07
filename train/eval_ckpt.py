@@ -99,7 +99,7 @@ def main():
     ap.add_argument("--ckpt", required=True)
     ap.add_argument("--types", nargs="*", default=None)
     ap.add_argument("--bench-testset", action="store_true",
-                    help="the 13 types x 8 samples of bench/bench_hf.py")
+                    help="a fixed set of 13 types x 8 samples")
     ap.add_argument("--band-pad", type=int, default=0,
                     help="widen every band by N pixels on each side")
     ap.add_argument("--limit-per-type", type=int, default=None)

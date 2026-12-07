@@ -72,9 +72,8 @@ def parse_args():
     p.add_argument("--threads", type=int, default=0)
     p.add_argument("--device", default="auto",
                    help="auto | cuda | cpu | cuda:0")
-    p.add_argument("--amp", action="store_true", default=True,
+    p.add_argument("--amp", action=argparse.BooleanOptionalAction, default=True,
                    help="mixed precision on the GPU (default on)")
-    p.add_argument("--no-amp", dest="amp", action="store_false")
     p.add_argument("--workers", type=int, default=0,
                    help="dataloader workers; on a GPU the image decoding is the bottleneck")
     p.add_argument("--trees", choices=["out", "out_ru", "both"], default="both",
@@ -237,8 +236,10 @@ def build_optimizer(args, model, loader):
         [{"params": cnn_params, "lr": args.lr}, {"params": head_params, "lr": head_lr}],
         weight_decay=1e-2)
     steps_per_epoch = max(1, len(loader))
+    resume_slack = steps_per_epoch if args.resume else 0
+    total_steps = args.epochs * steps_per_epoch + resume_slack
     sched = torch.optim.lr_scheduler.OneCycleLR(
-        opt, max_lr=[args.lr, head_lr], total_steps=args.epochs * steps_per_epoch,
+        opt, max_lr=[args.lr, head_lr], total_steps=total_steps,
         pct_start=0.05)
     ctc = nn.CTCLoss(blank=BLANK, zero_infinity=True)
     return opt, sched, ctc, head_lr
@@ -272,13 +273,13 @@ def resume_from_checkpoint(args, model, opt, sched, train_ds, ckpt_dir):
     return start_epoch, step
 
 
-def save_checkpoint(ckpt_dir, start_epoch, step, model, opt, sched, train_ds, args, charset):
+def save_checkpoint(ckpt_dir, epoch, step, model, opt, sched, train_ds, args, charset):
     path = os.path.join(ckpt_dir, f"step_{step:07d}.pt")
     torch.save({
         "model": model.state_dict(),
         "optim": opt.state_dict(),
         "sched": sched.state_dict(),
-        "epoch": start_epoch,
+        "epoch": epoch,
         "step": step,
         "rng": torch.get_rng_state(),
         "cuda_rng": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None,
@@ -331,7 +332,7 @@ def train_epochs(args, model, loader, val_loader, opt, sched, ctc, scaler, devic
                  train_ds, ckpt_dir, start_epoch, step, charset, use_amp, t0):
     t_log = t0
     for epoch in range(start_epoch, args.epochs):
-        running, seen, tloss = 0.0, 0, 0.0
+        window_loss, window_images, epoch_loss = 0.0, 0, 0.0
         t_epoch0 = time.time()
         for batch in loader:
             images = batch["images"].to(device, non_blocking=True)
@@ -351,25 +352,26 @@ def train_epochs(args, model, loader, val_loader, opt, sched, ctc, scaler, devic
                 scaler.step(opt)
                 scaler.update()
                 sched.step()
-            running += float(loss.detach()) * images.shape[0]
-            tloss += float(loss.detach())
-            seen += images.shape[0]
+            window_loss += float(loss.detach()) * images.shape[0]
+            epoch_loss += float(loss.detach())
+            window_images += images.shape[0]
             step += 1
             if step % args.log_every == 0:
                 now = time.time()
-                rate = seen / max(1e-6, now - t_log)
-                print(f"  step {step:6d}  loss {running / max(1, seen):.4f}  "
-                      f"{rate:.1f} img/s  elapsed {(now - t0) / 60:.1f} min", flush=True)
-                running, seen = 0.0, 0
+                window_seconds = max(1e-6, now - t_log)
+                window_rate = window_images / window_seconds
+                print(f"  step {step:6d}  loss {window_loss / max(1, window_images):.4f}  "
+                      f"{window_rate:.1f} img/s  elapsed {(now - t0) / 60:.1f} min", flush=True)
+                window_loss, window_images = 0.0, 0
                 t_log = now
             if step % args.save_every == 0:
-                save_checkpoint(ckpt_dir, start_epoch, step, model, opt, sched,
+                save_checkpoint(ckpt_dir, epoch, step, model, opt, sched,
                                 train_ds, args, charset)
 
         t_eval0 = time.time()
         report = evaluate(val_loader, model, device, decode)
         t_eval = time.time() - t_eval0
-        line = f"epoch {epoch + 1}/{args.epochs}  train loss {tloss / max(1, len(loader)):.4f}"
+        line = f"epoch {epoch + 1}/{args.epochs}  train loss {epoch_loss / max(1, len(loader)):.4f}"
         if report:
             o = report["overall"]
             line += f"  VAL acc {o['accuracy']:.3f}  CER {o['cer']:.3f}"
@@ -380,7 +382,7 @@ def train_epochs(args, model, loader, val_loader, opt, sched, ctc, scaler, devic
             with open(os.path.join(args.out, "val_report.json"), "w", encoding="utf-8") as f:
                 json.dump(report, f, ensure_ascii=False, indent=1)
         t_save0 = time.time()
-        save_checkpoint(ckpt_dir, start_epoch, step, model, opt, sched,
+        save_checkpoint(ckpt_dir, epoch, step, model, opt, sched,
                         train_ds, args, charset)
         print(f"      [train {time.time() - t_epoch0:.1f}s  eval {t_eval:.1f}s  "
               f"checkpoint {time.time() - t_save0:.1f}s]", flush=True)

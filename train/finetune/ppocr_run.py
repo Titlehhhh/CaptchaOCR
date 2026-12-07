@@ -339,6 +339,12 @@ def build_training(args, model, train_loader, device, vocab):
     }
 
 
+def throughput(img_counts, step_seconds):
+    images = sum(img_counts)
+    seconds = sum(step_seconds)
+    return images / max(seconds, 1e-9)
+
+
 def resume_from_checkpoint(args, model, training, ckpt_dir, vocab, log):
     start_epoch = 0
     global_step = 0
@@ -396,8 +402,14 @@ def train_one_epoch(epoch, model, train_loader, device, args, training, state,
     total_steps = training["total_steps"]
 
     t_ep = time.time()
-    running = 0.0
-    nb = 0
+    epoch_loss = 0.0
+    epoch_batches = 0
+    state["epoch_img_counts"] = []
+    state["epoch_step_seconds"] = []
+    window_loss = 0.0
+    window_batches = 0
+    window_img_counts = []
+    window_step_seconds = []
     stop = False
     for batch in train_loader:
         px = batch["images"].to(device, non_blocking=True)
@@ -425,17 +437,31 @@ def train_one_epoch(epoch, model, train_loader, device, args, training, state,
         if scaler.get_scale() >= scale_before:
             sched.step()
         state["global_step"] += 1
-        running += float(loss.item())
-        nb += 1
-        state["step_times"].append(time.time() - t0)
-        state["img_times"].append(bs)
+        step_seconds = time.time() - t0
+        loss_value = float(loss.item())
+        epoch_loss += loss_value
+        epoch_batches += 1
+        window_loss += loss_value
+        window_batches += 1
+        state["step_times"].append(step_seconds)
+        state["img_counts"].append(bs)
+        state["epoch_img_counts"].append(bs)
+        state["epoch_step_seconds"].append(step_seconds)
+        window_img_counts.append(bs)
+        window_step_seconds.append(step_seconds)
         global_step = state["global_step"]
         if global_step % 20 == 0:
-            elapsed = time.time() - t_ep
+            epoch_elapsed = time.time() - t_ep
+            window_avg_loss = window_loss / max(window_batches, 1)
+            window_rate = throughput(window_img_counts, window_step_seconds)
             log(f"  epoch {epoch} step {global_step}/{total_steps} "
-                f"loss={running / max(nb, 1):.4f} "
-                f"lr={sched.get_last_lr()[0]:.2e} {elapsed:.1f}s "
-                f"img/s={sum(state['img_times']) / max(sum(state['step_times']), 1e-9):.1f}")
+                f"loss={window_avg_loss:.4f} "
+                f"lr={sched.get_last_lr()[0]:.2e} {epoch_elapsed:.1f}s "
+                f"img/s={window_rate:.1f}")
+            window_loss = 0.0
+            window_batches = 0
+            window_img_counts = []
+            window_step_seconds = []
         if global_step % args.save_every == 0:
             save_step_checkpoint(model, training, epoch, global_step, args, vocab,
                                  save_char_list, ckpt_dir)
@@ -445,7 +471,7 @@ def train_one_epoch(epoch, model, train_loader, device, args, training, state,
             break
 
     ep_time = time.time() - t_ep
-    avg_loss = running / max(nb, 1)
+    avg_loss = epoch_loss / max(epoch_batches, 1)
     return avg_loss, ep_time, stop
 
 
@@ -482,7 +508,8 @@ def train(args, model, train_loader, eval_loader, vocab, device, out_dir, ckpt_d
         f"{training['total_steps']} steps, "
         f"lr={args.lr}/{args.head_lr}, batch={args.batch_size}, amp={not args.no_amp}")
 
-    state = {"global_step": global_step, "infeasible": 0, "step_times": [], "img_times": []}
+    state = {"global_step": global_step, "infeasible": 0, "step_times": [],
+             "img_counts": [], "epoch_img_counts": [], "epoch_step_seconds": []}
     best = {"score": -1.0, "epoch": -1, "step": -1}
     history = []
     last_epoch = start_epoch - 1
@@ -494,9 +521,9 @@ def train(args, model, train_loader, eval_loader, vocab, device, out_dir, ckpt_d
             epoch, model, train_loader, device, args, training, state,
             ckpt_dir, vocab, save_char_list, t_start, log)
 
-        img_per_s = sum(state["img_times"]) / max(sum(state["step_times"]), 1e-9)
+        epoch_img_per_s = throughput(state["epoch_img_counts"], state["epoch_step_seconds"])
         last_step_ms = state["step_times"][-1] * 1000 if state["step_times"] else 0
-        log(f"epoch {epoch}: loss={avg_loss:.4f}  {ep_time:.1f}s  {img_per_s:.1f} img/s  "
+        log(f"epoch {epoch}: loss={avg_loss:.4f}  {ep_time:.1f}s  {epoch_img_per_s:.1f} img/s  "
             f"step={last_step_ms:.0f}ms")
 
         should_evaluate = (epoch == args.epochs - 1) or stop or (epoch + 1) % args.eval_every == 0
@@ -530,11 +557,11 @@ def train(args, model, train_loader, eval_loader, vocab, device, out_dir, ckpt_d
         f"(epoch {final_payload['epoch']}, step {final_payload['step']})")
 
     return (history, state["infeasible"], vocab,
-            state["step_times"], state["img_times"])
+            state["step_times"], state["img_counts"])
 
 
 def build_result(args, model, n_params, tfm_version, vocab, split, zero, final,
-                 history, infeasible, step_times, img_times, t_start):
+                 history, infeasible, step_times, img_counts, t_start):
     return {
         "config": vars(args),
         "model": {"repo": args.model, "params": n_params,
@@ -553,7 +580,7 @@ def build_result(args, model, n_params, tfm_version, vocab, split, zero, final,
         "zero_step": zero,
         "final": final,
         "history": history,
-        "runtime": runtime_block(t_start, step_times, img_times,
+        "runtime": runtime_block(t_start, step_times, img_counts,
                                  {"ctc_infeasible_batches": infeasible}),
     }
 
@@ -586,7 +613,7 @@ def main():
         log("zero step only - stopping.")
         return
 
-    history, infeasible, vocab, step_times, img_times = train(
+    history, infeasible, vocab, step_times, img_counts = train(
         args, model, train_loader, eval_loader, vocab, device, out_dir, ckpt_dir,
         heldout_type_ids, save_char_list, t_start, log)
 
@@ -594,7 +621,7 @@ def main():
         model, eval_loader, vocab, device, args, out_dir, heldout_type_ids, log)
 
     result = build_result(args, model, n_params, tfm_version, vocab, split, zero, final,
-                          history, infeasible, step_times, img_times, t_start)
+                          history, infeasible, step_times, img_counts, t_start)
     with open(os.path.join(out_dir, "result.json"), "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, indent=1)
     log(f"done in {result['runtime']['minutes']} min -> {out_dir}/result.json")

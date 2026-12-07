@@ -14,6 +14,14 @@ from .upload import upload_dataset
 from .utils import human_bytes, log, warn
 
 
+def add_publish_flags(parser):
+    parser.add_argument("--dry-run", action="store_true",
+                        help="только показать план, ничего не отправляя")
+    parser.add_argument("--private", action="store_true", help="создать приватный репозиторий")
+    parser.add_argument("--confirm-create", action="store_true",
+                        help="разрешить создание репозитория в чужом namespace")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="publish_hf.py",
@@ -35,11 +43,7 @@ def build_parser() -> argparse.ArgumentParser:
     ds.add_argument("--repo-id", required=True, help="id репозитория, напр. user/repo")
     ds.add_argument("--data-dir", default=str(REPO_ROOT / "dataset"),
                     help="каталог с деревьями датасета (по умолчанию dataset)")
-    ds.add_argument("--dry-run", action="store_true",
-                    help="только показать план, ничего не отправляя")
-    ds.add_argument("--private", action="store_true", help="создать приватный репозиторий")
-    ds.add_argument("--confirm-create", action="store_true",
-                    help="разрешить создание репозитория в чужом namespace")
+    add_publish_flags(ds)
     ds.add_argument("--include-external-url", action="store_true",
                     help="включить типы, у которых source указывает на внешний URL "
                          "(по умолчанию они исключены — правила проекта их не публикуют)")
@@ -58,16 +62,12 @@ def build_parser() -> argparse.ArgumentParser:
     md.add_argument("--image-width", type=int, default=320, help="ширина входа модели")
     md.add_argument("--mean", type=float, default=0.5, help="mean препроцессора")
     md.add_argument("--std", type=float, default=0.5, help="std препроцессора")
-    md.add_argument("--dry-run", action="store_true",
-                    help="только показать план, ничего не отправляя")
+    add_publish_flags(md)
     md.add_argument("--template", default="auto",
                     choices=["auto", "ppocrv6", "crnn"],
                     help="шаблон карточки модели: auto (по model_type/ключам весов, "
                          "по умолчанию), ppocrv6 — tools/hf_model_card.md, "
                          "crnn — tools/hf_model_card_crn.md")
-    md.add_argument("--private", action="store_true", help="создать приватный репозиторий")
-    md.add_argument("--confirm-create", action="store_true",
-                    help="разрешить создание репозитория в чужом namespace")
 
     ck = sub.add_parser("check", help="проверить содержимое репозитория")
     ck.add_argument("--repo-id", required=True, help="id репозитория")

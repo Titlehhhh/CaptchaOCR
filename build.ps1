@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-# JDK 21 в PATH или переменная JAVA_HOME (см. AGENTS.md §4).
+# JDK 21 в PATH или переменная JAVA_HOME.
 $javac = if ($JavaHome) { Join-Path $JavaHome "bin\javac.exe" } else { "javac" }
 $java = if ($JavaHome) { Join-Path $JavaHome "bin\java.exe" } else { "java" }
 

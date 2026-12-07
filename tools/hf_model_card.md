@@ -17,7 +17,7 @@ tags:
 > The main run reached **{EPOCHS_COMPLETED} epochs of {PLANNED_EPOCHS} planned
 > ({STEPS_COMPLETED} of {PLANNED_STEPS} steps)** and was stopped by the author, so there is
 > **no checkpoint, no `config.json` and no weight file** in this repository. Nothing here is
-> invented: every number below is a measurement, and the file it was measured in is named
+> invented: every number below comes from a real run of this project, and its source is named
 > next to it.
 >
 > **RU:** репозиторий модели пока **пуст по весам** — здесь только карточка. Основной прогон
@@ -91,12 +91,12 @@ point**, not as a result of this repository.
 
 | measurement | value | source |
 |---|---|---|
-| exact match (micro) on the {N_ROI_TYPES} band-carrying types, band crop | {BAND_ACC_ROI} | `reports/bench_models/ppocrv6-medium.json` |
-| exact match (micro) on the same {N_ROI_TYPES} types, whole frame | {FRAME_ACC_ROI} | `reports/bench_models/ppocrv6-medium.json` |
-| exact match (micro) on all {N_TYPES} types, band crop | {ALL_TYPES_BAND_ACC} | `reports/bench_models/ppocrv6-medium.json` |
+| exact match (micro) on the {N_ROI_TYPES} band-carrying types, band crop | {BAND_ACC_ROI} | the base-model benchmark run (git history) |
+| exact match (micro) on the same {N_ROI_TYPES} types, whole frame | {FRAME_ACC_ROI} | the base-model benchmark run (git history) |
+| exact match (micro) on all {N_TYPES} types, band crop | {ALL_TYPES_BAND_ACC} | the base-model benchmark run (git history) |
 
-Every number in this card comes from a file of the **CaptchaOCR** project repository — the
-measured results are in `reports/`, they are not typed by hand and nothing is extrapolated.
+Every number in this card comes from an actual run of the **CaptchaOCR** project — the
+measurements are recorded in the project's git history, not typed by hand and not extrapolated.
 
 **Why the weights are not here yet.** The measured run did **not** improve on the base model:
 the median exact match over the 7 held-out types fell from {ZERO_STEP_MEDIAN} (untouched base)
@@ -104,7 +104,7 @@ to {AFTER_MEDIAN} at epoch {BEST_EPOCH} and to {LAST_EVAL_MEDIAN} at epoch {LAST
 one type out of seven got better while six got worse. A checkpoint like that is deliberately
 **not** published: shipping it as "the model" would misrepresent it. Training continues with a
 changed hypothesis (a much smaller learning rate, a frozen backbone, a larger and more diverse
-training set) — the plan and the measurements are in `reports/TRAINING_PPOCR_V6.md` §8.
+training set) — the plan and the measurements are recorded in the project's git history.
 
 ## How to use it
 
@@ -185,8 +185,8 @@ split lets the exact gold answer of a test image appear in the training half), a
 match and CER per type plus the median over types. `train/ppocr_data.py` holds the dataset loader
 and the preprocessing shown above.
 
-The measured report of the run quoted above is `reports/TRAINING_PPOCR_V6.json` (numbers) and
-`reports/TRAINING_PPOCR_V6.md` (the analysis), both in the project repository.
+The run quoted above is recorded in the project's git history; its numbers are carried into
+this card by the placeholders filled in at publication time.
 
 ## Repository metadata
 

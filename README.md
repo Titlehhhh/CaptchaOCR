@@ -1,122 +1,91 @@
 # CaptchaOCR
 
-![пять капч с кодами](docs/img/hero.png)
+![Капчи Minecraft, отрендеренные Java-генераторами проекта: цифры, слова и карты в стиле плагинных антиботов](assets/hero.png)
 
-*Пять капч из датасета — картинки генераторов, а не скриншоты игры.*
+![BotFilter/map](assets/sample-01.png)![CaptchaVerifyZ/map](assets/sample-02.png)![LimboFilter/map](assets/sample-03.png)![haq/mapcha/map](assets/sample-04.png)![GalleryCaptcha/ru-web](assets/sample-05.png)![sonar/complex](assets/sample-06.png)
 
-[![dataset](https://img.shields.io/badge/dataset-240k_rows-blue)](https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset)
-[![types](https://img.shields.io/badge/types-24_published-informational)](https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset)
-[![model](https://img.shields.io/badge/model-PP--OCRv6_universal__v1-orange)](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6)
-![end-to-end exact](https://img.shields.io/badge/end-to-end_exact-62%25-brightgreen)
-![license](https://img.shields.io/badge/license-MIT_%2B_upstream-blue)
+*Рендеры генераторов проекта, не скриншоты игры.*
 
-Нейросеть для распознавания капч Minecraft, обученная на датасете, который повторяет капчи настоящих антибот-плагинов. Код на Java из этого репозитория описывает 46 типов капч; на диске отрендерено 25 типов — 250 000 картинок, у каждой разметка: что игрок вводит и где строка с кодом. На Hugging Face опубликовано 24 типа / 240 000 строк. Как мерили точность — в `reports/`.
+## Что это
 
-[Установка](#установка) · [Использование](#использование) · [Что скачать](#что-скачать) · [Результаты](#результаты) · [Что работает](#что-работает-и-что-нет) · [Карта](#карта-репозитория)
+Java-генераторы в `dataset/generator` и `dataset/generator_ru` описывают 46 типов капч
+реальных плагинов-антиботов Minecraft и рендерят их вместе с разметкой (текст, ответ,
+координаты строки). На диске отрендерено 25 типов × 10 000 = 250 000 PNG в `dataset/out*`;
+на Hugging Face опубликовано 24 типа / 240 000 строк в 13 parquet:
+https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset.
+На этих данных дообучен узнаватель PP-OCRv6 (`universal_v1`):
+https://huggingface.co/Titlehhhh/captchaocr-ppocrv6.
+`webapp/` — офлайн-демо и OpenAI-совместимый сервер поверх него.
 
-## Установка
+## Структура
+
+| Путь | Содержимое |
+|---|---|
+| `assets/` | иллюстрации этого README |
+| `dataset/generator/` | генераторы капч англоязычных плагинов (Java 21) |
+| `dataset/generator_ru/` | генераторы русскоязычных капч (Java 21) |
+| `dataset/out*` | сгенерированные PNG + `labels.jsonl`; в git не хранятся, только на диске и на HF |
+| `train/` | своя CRNN+CTC, дообучение PP-OCRv6, экспорт на HF |
+| `tools/` | чекеры разметки, скачивание датасета, публикация на HF, экспорт parquet |
+| `webapp/` | офлайн-демо (`app.py`) и OpenAI-совместимый сервер (`openai_server.py`) |
+| `build.ps1` | пересборка обоих датасетов из генераторов |
+
+## Установка и запуск
+
+Нужны JDK 21 и Python 3.13+.
 
 ```powershell
-git clone https://github.com/Titlehhhh/CaptchaOCR
-cd CaptchaOCR
-python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
+# 1) зависимости (сборка torch с CUDA ставится отдельно)
+python -m venv .venv-gpu
+.venv-gpu\Scripts\python.exe -m pip install torch==2.14.1+cu126 --index-url https://download.pytorch.org/whl/cu126
+.venv-gpu\Scripts\python.exe -m pip install -r requirements.txt
+
+# 2) пересобрать датасет — то, что делает build.ps1, с явным javac
+javac -encoding UTF-8 -d build\classes -sourcepath dataset\generator (Get-ChildItem dataset\generator -Recurse -Filter *.java).FullName
+java -Djava.awt.headless=true -cp build\classes dev.captcha.Gen dataset\out 100
+java -Djava.awt.headless=true -cp build\classes dev.captcha.Validate dataset\out
+javac -encoding UTF-8 -d build\classes_ru -sourcepath dataset\generator_ru (Get-ChildItem dataset\generator_ru -Recurse -Filter *.java).FullName
+java -Djava.awt.headless=true -cp build\classes_ru dev.captcha.Gen dataset\out_ru 100
+java -Djava.awt.headless=true -cp build\classes_ru dev.captcha.Validate dataset\out_ru
+
+# 3) офлайн-демо на http://127.0.0.1:8765/ (флаги: --device, --checkpoint, --no-model)
+.venv-gpu\Scripts\python.exe webapp\app.py
+
+# 4) обучение CRNN+CTC (флаги: --epochs, --batch-size, --charset, --trees, --quick)
+.venv-gpu\Scripts\python.exe train\train.py
 ```
 
-Нужен Python 3.13 и пакеты из `requirements.txt` (`transformers` 5.19, `torch`); GPU не обязателен. Датасет занимает около 2,9 ГБ, веса модели — 77 МБ. Генераторам нужен JDK 21.
+Полный датасет с HF скачивается в `dataset/full` командой
+`.venv-gpu\Scripts\python.exe tools\fetch_dataset.py`.
 
-## Использование
+## Модель
 
-```python
-import torch
-from PIL import Image
-from transformers import PPOCRV6SmallRecForTextRecognition
-from transformers import PPOCRV6SmallRecImageProcessor
+Публикация — https://huggingface.co/Titlehhhh/captchaocr-ppocrv6: PP-OCRv6 (medium rec),
+дообученная на сгенерированных капчах; имя `universal_v1`, 8 файлов, 77 119 734 Б.
 
-REPO = "Titlehhhh/captchaocr-ppocrv6"
-model = PPOCRV6SmallRecForTextRecognition.from_pretrained(REPO).eval()
-proc = PPOCRV6SmallRecImageProcessor.from_pretrained(REPO)
-inputs = proc(images=[Image.open("band.png").convert("RGB")], return_tensors="pt")
-with torch.no_grad():
-    logits = model(**inputs)
-print(proc.post_process_text_recognition(logits))
-```
+Замер на вырезанных строках, 18 невиданных типов: median exact 0.8875,
+micro 0.7797, CER 0.0344.
 
-`band.png` — вырезанная строка с кодом. Модель читает строку, а не картинку целиком.
+Цепочка «кадр → найти строку → прочитать» на 840 реальных кадрах:
+66.79 % по разметке (потолок), 62.26 % с автоматическим кроппером,
+43.57 % по всему кадру. Узкое место — кроппер, не узнаватель.
 
-```python
-import io
-import pyarrow.parquet as pq
-from PIL import Image
-row = pq.read_table("data").slice(0, 1).to_pylist()[0]
-image = Image.open(io.BytesIO(row["image"]))
-x, y, w, h = row["roi"]
-band = image.crop((x, y, x + w, y + h))
-```
+Собственная CRNN+CTC из `train/train.py`, обученная с нуля, на тех же невиданных
+плагинах даёт 0.381 micro — дообученная PP-OCRv6 заметно сильнее.
 
-`image` — байты PNG, `answer` — код, который вводит игрок, `text` — что нарисовано (у трёх типов отличается от `answer`), `roi` — координаты строки с кодом. У восьми типов `roi` пуст — там модель читает картинку целиком.
+![Цепочка: кадр, кроппер, узнаватель](assets/pipeline.png)
 
-## Что скачать
+## Правила
 
-- **Датасет** — [Titlehhhh/captchaocr-dataset](https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset): **24 типа, 240 000 строк в 13 файлах Parquet**; 25-й тип (`out_ru/LimboFilter/digits`) добавлен после публикации. Запись — картинка, код, который вводит игрок, и координаты строки с кодом. В дереве генераторов 46 типов, на диске 25 — это три разных числа, не расхождение.
-- **Модель** — [Titlehhhh/captchaocr-ppocrv6](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6): `universal_v1`. Точность мерили на уже вырезанных строках с кодом. Медиана по 18 типам (25 на диске минус три с числом прописью и четыре `limbo-photo-3digit`, они в замер не вошли) — 88,75 % полностью прочитанных строк; по всем 11 400 картинкам — 77,97 %.
-- **Демо** — `.venv\Scripts\python webapp\app.py`, затем <http://127.0.0.1:8765/>. Работает офлайн, без сети.
-- **OpenAI-совместимый сервер** — `.venv-gpu\Scripts\python.exe webapp\openai_server.py --port 8000`, затем `POST /v1/chat/completions` с картинкой в `data:image/png;base64,...`; с `"background": true` запрос сразу возвращает задание, а `GET /v1/chat/completions/<id>` опрашивает его до `completed`/`failed`. Подробности — [`docs/OPENAI_SERVER.md`](docs/OPENAI_SERVER.md).
-
-```python
-from huggingface_hub import snapshot_download
-snapshot_download("Titlehhhh/captchaocr-dataset", repo_type="dataset", local_dir="data")
-```
-
-## Результаты
-
-![схема: картинка → строка с кодом → текст](docs/img/pipeline.png)
-
-Здесь замеряется вся цепочка — от картинки до ответа, а не только модель на уже вырезанной строке. 840 случайных картинок, по 40 с каждого типа.
-
-| строка вырезана по разметке | строка выбрана автоматически | вся картинка |
-|---:|---:|---:|
-| 66,79 % | **62,26 %** | 43,57 % |
-
-В первой колонке строку вырезали по координатам из разметки — это верхняя граница. Во второй строку находит детектор из `webapp/`. В третьей модель читает картинку целиком. У трёх типов точность нулевая, даже когда строку вырезали идеально: `GalleryCaptcha/ru-numberword`, `GalleryCaptcha/ru-numberword-caption`, `LimboFilter/map`.
-
-## Что работает и что нет
-
-- Из двадцати опубликованных типов шесть перенесены из кода плагинов без изменений, десять переписаны с нуля, четыре восстановлены по скриншотам.
-- Выбор строки автоматически точнее, чем чтение всей картинки.
-- Генераторы повторяют капчи вместе с ошибками плагинов.
-- Модель читает латиницу, цифры и часть кириллицы.
-
-- Типы с числом прописью OCR не берёт — нужен отдельный шаг.
-- Собственная CRNN на незнакомых плагинах распознаёт меньше половины строк.
-- TrOCR хуже и медленнее.
-- Случайность в генераторах не зафиксирована: пересборка даст другой набор картинок.
-
-## Карта репозитория
-
-| путь | что внутри |
-|---|---|
-| `dataset/generator/`, `dataset/generator_ru/` | генераторы капч на Java |
-| `dataset/out/` | картинки и разметка; в git их нет |
-| `dataset/out_ru/` | капчи русских плагинов и веб-капча |
-| `train/` | CRNN+CTC с нуля, дообучение PP-OCRv6 и TrOCR |
-| `webapp/` | офлайн-демо, детектор строки и OpenAI-совместимый сервер (`webapp/openai_server.py`) |
-| `reports/`, `docs/` | замеры, как начать, формат данных |
-
-## Где ещё почитать
-
-- [Все измеренные числа](reports/HTML/index.html)
-- [Как начать](docs/ONBOARDING.md)
-- [Как обучать](docs/HOW_TO_TRAIN.md)
-- [Формат датасета](docs/DATASET_FORMAT.md)
-- [Плагины](docs/PLUGINS.md)
-
-Статьи: [CRNN](https://arxiv.org/abs/1507.05717) · [PP-OCRv6](https://arxiv.org/abs/2606.13108) · [SVTRv2](https://arxiv.org/abs/2411.15858).
-
-## Участие
-
-Issues и PR принимаются. Новый тип капчи — один java-файл в `dataset/generator/dev/captcha/gens/`. Принести замер чужой модели тоже будет полезно.
+- Не пушить в репозиторий без разрешения владельца.
+- Не коммитить `dataset/out` и `dataset/out_ru`: датасет живёт на HF, в git — только код.
+- Не публиковать `real_shots/` — скриншоты чужих плагинов остаются на диске.
+- Измеренные числа не править руками: перемерять и обновлять вместе с прогоном.
+- В Python-коде репозитория — ни комментариев, ни docstring'ов.
 
 ## Лицензия
 
-Код — MIT ([`LICENSE`](LICENSE)). Веса модели — Apache-2.0, как у PP-OCRv6. Картинки — не MIT: у каждой лицензия своего плагина, у части плагинов коммерческое использование запрещено. Разбор — в [`docs/LICENSES.md`](docs/LICENSES.md).
+Код репозитория — MIT (см. `LICENSE`). Опубликованные веса — Apache-2.0
+(карточка модели на HF). Картинки датасета воспроизводят рендеринг сторонних
+плагинов, поэтому у каждой строки лицензия её плагина-источника — см. карточку
+датасета и поле `source` в `labels.jsonl`.

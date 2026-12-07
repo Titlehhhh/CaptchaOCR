@@ -9,11 +9,10 @@ from torch.utils.data import DataLoader
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from paths import OUT, OUT_RU, REPO as ROOT  # noqa: E402
+from paths import OUT, OUT_RU  # noqa: E402
 from train.ppocr_core import aggregate, evaluate  # noqa: E402
 from train.ppocr_data import PPOCRDataset, build_eval_items, collate, find_types  # noqa: E402
 
-DEFAULT_REAL_DIR = os.path.join(ROOT, "samples", "candymine", "real")
 DEFAULT_OLD_TYPES = [
     "out_ru/LimboFilter/map",
     "out_ru/LimboFilter/digits",
@@ -142,7 +141,7 @@ def real_summary(results):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--ckpt", required=True)
-    parser.add_argument("--real-dir", default=DEFAULT_REAL_DIR)
+    parser.add_argument("--real-dir", required=True)
     parser.add_argument("--real-mode", choices=("frame", "cropper", "both", "none"), default="both")
     parser.add_argument("--old-types", nargs="*", default=DEFAULT_OLD_TYPES)
     parser.add_argument("--new-types", nargs="*", default=DEFAULT_NEW_TYPES)
