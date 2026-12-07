@@ -39,26 +39,6 @@ tmp/
 .DS_Store
 Thumbs.db
 
-# Upstream binaries and decompiler output: large, re-downloadable, and the extracted
-# BotFilter reference shots are not published (they live on disk only).
-research/cfr.jar
-research/cvz*/
-research/jars/
-research/decompiled/
-research/__pycache__/
-research/tools/__pycache__/
-
-# AGPL-3.0 decompilation of Elytrium/LimboFilter (upstream headers intact). Not
-# redistributable in this repository: the plugin is open, its sources are not ours.
-# Kept on disk only.
-research/limbofilter/
-
-# Output of research/DiffCaptchaVerifyZ.java - byte-identical to research/refout/
-research/myout/
-
-# A 3.3 MB sitemap of a forum, kept as a link instead
-research/spigotmcru_sitemap.xml
-
 # Stray temp dirs created by tools (not the tmp/ scratch folder)
 tmp*/
 
