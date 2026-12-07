@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
+from app import start_loader  # noqa: E402
 from filepaths import ROOT  # noqa: E402
 from pipeline import App  # noqa: E402
 
@@ -382,7 +383,7 @@ def main():
     print(f"[openai] repository root: {ROOT}", flush=True)
     print(f"[openai] checkpoint: {os.path.relpath(app.checkpoint, ROOT) if app.checkpoint else None} "
           f"({app.kind})", flush=True)
-    threading.Thread(target=app.load, daemon=True).start()
+    start_loader(app)
 
     server = Server((args.host, args.port), Handler, app,
                     args.background_retention, args.background_jobs)

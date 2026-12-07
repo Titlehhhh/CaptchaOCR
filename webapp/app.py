@@ -8,6 +8,7 @@ import random
 import sys
 import threading
 import time
+import traceback
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -17,11 +18,38 @@ sys.path.insert(0, os.path.dirname(HERE))
 
 import cropper                                          # noqa: F401  (re-exported)
 from backends import (CRNNBackend, DEFAULT_CHECKPOINT,  # noqa: F401
-                      PPOCRBackend, resolve_checkpoint)
+                      PUBLISHED_REPO, PPOCRBackend, resolve_checkpoint)
 from dataset import DATA_ROOTS, GROUP_C, Dataset        # noqa: F401
 from filepaths import ROOT, STATIC
 from pipeline import (App, answer_score, norm_text,     # noqa: F401
                         read_candidates, vote_frame)
+
+def select_device(requested):
+    if requested != "auto":
+        return requested
+    try:
+        import torch
+        return "cuda" if torch.cuda.is_available() else "cpu"
+    except Exception:
+        return "cpu"
+
+def load_published(app):
+    try:
+        backend = PPOCRBackend(None, select_device(app.args.device))
+        app.backend = backend
+        app.preproc_parity = "not checked"
+        app.error = None
+    except Exception as exc:
+        app.error = f"{type(exc).__name__}: {exc}"
+        traceback.print_exc()
+    finally:
+        app.ready.set()
+
+def start_loader(app):
+    if app.checkpoint:
+        threading.Thread(target=app.load, daemon=True).start()
+    else:
+        threading.Thread(target=load_published, args=(app,), daemon=True).start()
 
 def parse_multipart(body, boundary):
     parts = []
@@ -324,10 +352,10 @@ def main():
         print(f"[webapp] checkpoint: {os.path.relpath(app.checkpoint, ROOT)} "
               f"({app.kind})", flush=True)
     else:
-        print("[webapp] NO CHECKPOINT FOUND", flush=True)
+        print(f"[webapp] Hugging Face model: {PUBLISHED_REPO}", flush=True)
 
     if not args.no_model:
-        threading.Thread(target=app.load, daemon=True).start()
+        start_loader(app)
 
     httpd = Server((args.host, args.port), Handler, app)
     url = f"http://{args.host}:{args.port}/"

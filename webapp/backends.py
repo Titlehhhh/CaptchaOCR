@@ -14,6 +14,23 @@ def _latest_glob(pattern):
     return hits[-1] if hits else None
 
 DEFAULT_CHECKPOINT = "train/runs/ppocrv6/universal_v1/best.pt"
+PUBLISHED_REPO = "Titlehhhh/captchaocr-ppocrv6"
+
+def _from_pretrained(model_class, repo):
+    try:
+        return model_class.from_pretrained(repo, local_files_only=True)
+    except Exception:
+        return model_class.from_pretrained(PUBLISHED_REPO)
+
+def _load_config(repo, filename):
+    from huggingface_hub import hf_hub_download
+
+    try:
+        path = hf_hub_download(repo, filename, local_files_only=True)
+    except Exception:
+        path = hf_hub_download(PUBLISHED_REPO, filename)
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
 
 def resolve_checkpoint(explicit=None):
     path = explicit or DEFAULT_CHECKPOINT
@@ -162,34 +179,33 @@ class PPOCRBackend(Backend):
         super().__init__()
         import torch
         import torch.nn as nn
-        from huggingface_hub import hf_hub_download
         from transformers import PPOCRV6SmallRecForTextRecognition
 
         self.torch = torch
-        ck = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+        ck = {}
+        if ckpt_path:
+            ck = torch.load(ckpt_path, map_location="cpu",
+                            weights_only=False)
         self.args = ck.get("args", {}) or {}
-        self.repo = self.args.get("model") or "PaddlePaddle/PP-OCRv6_medium_rec_safetensors"
+        self.repo = self.args.get("model") or PUBLISHED_REPO
         self.step = ck.get("step")
         self.epoch = ck.get("epoch")
 
-        model = PPOCRV6SmallRecForTextRecognition.from_pretrained(
-            self.repo, local_files_only=True)
-        if ck.get("character_list"):
-            old = model.head.head
-            n = len(ck["character_list"])
-            if n != old.out_features:
-                model.head.head = nn.Linear(old.in_features, n, bias=True)
-        model.load_state_dict(ck["model"])
+        model = _from_pretrained(PPOCRV6SmallRecForTextRecognition, self.repo)
+        if ck.get("model"):
+            if ck.get("character_list"):
+                old = model.head.head
+                n = len(ck["character_list"])
+                if n != old.out_features:
+                    model.head.head = nn.Linear(old.in_features, n, bias=True)
+            model.load_state_dict(ck["model"])
         model.to(device).eval()
         self.model = model
 
         if ck.get("character_list"):
             self.character_list = list(ck["character_list"])
         else:
-            proc_path = hf_hub_download(self.repo, "preprocessor_config.json",
-                                        local_files_only=True)
-            with open(proc_path, encoding="utf-8") as f:
-                proc = json.load(f)
+            proc = _load_config(self.repo, "preprocessor_config.json")
             self.character_list = list(proc["character_list"])
         self.blank = 0
         self.num_classes = len(self.character_list)
