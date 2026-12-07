@@ -29,5 +29,3 @@ MODEL_CARD_TEMPLATES = {
     "ppocrv6": MODEL_CARD_TEMPLATE,
     "crnn": MODEL_CARD_TEMPLATE_CRNN,
 }
-TRAINING_REPORT_JSON = REPO_ROOT / "reports" / "TRAINING_PPOCR_V6.json"
-BENCH_JSON = REPO_ROOT / "reports" / "bench_models" / "ppocrv6-medium.json"

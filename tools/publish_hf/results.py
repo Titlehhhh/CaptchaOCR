@@ -1,28 +1,20 @@
 import json
-import os
-import re
 from pathlib import Path
 
-from .constants import BENCH_JSON, MODEL_CARD_TEMPLATES, REPO_ROOT, TRAINING_REPORT_JSON
-from .utils import warn
+from .constants import MODEL_CARD_TEMPLATES
 
+BASE_MODEL_FALLBACK = "PaddlePaddle/PP-OCRv6_medium_rec_safetensors"
+BASE_LICENCE_FALLBACK = "Apache-2.0"
+MODEL_CLASS_FALLBACK = "PPOCRV6SmallRecForTextRecognition"
+BACKBONE_FALLBACK = "PP-LCNetV4"
+MISSING = "не указано"
 
-def load_json_file(path: Path) -> dict | None:
-    try:
-        with open(path, encoding="utf-8") as handle:
-            data = json.load(handle)
-    except (OSError, ValueError) as exc:
-        warn(f"Не удалось прочитать {path}: {type(exc).__name__}: {exc}")
-        return None
-    return data if isinstance(data, dict) else None
-
-
-def num(value, digits: int = 4) -> str:
-    if value is None:
-        return "—"
-    if isinstance(value, float):
-        return f"{round(value, digits)}"
-    return str(value)
+NO_RESULTS_BLOCK = (
+    "**No measured results in this repository.** The exact match and the CER of this "
+    "fine-tune are not part of the model card: they belong to the training run and are "
+    "written into the card only when the run passes them at publication time "
+    "(`--results <file.json>`)."
+)
 
 
 def grouped_int(value) -> str:
@@ -31,144 +23,39 @@ def grouped_int(value) -> str:
     return f"{value:,}".replace(",", " ")
 
 
-def zero_step_table(report: dict) -> str:
-    zero = report.get("zero_step") or {}
-    per_type = zero.get("per_type") or {}
-    agg = zero.get("aggregate") or {}
-    lines = ["| held-out type | exact match | CER |", "|---|---|---|"]
-    for name in sorted(per_type):
-        row = per_type[name] or {}
-        lines.append(f"| `{name}` | {num(row.get('exact_match'))} | {num(row.get('cer'))} |")
-    items = sum(int((row or {}).get("n") or 0) for row in per_type.values())
-    types = agg.get("types", len(per_type))
-    lines.append(f"| **median over {types} types** | **{num(agg.get('exact_match_median'))}** "
-                 f"| **{num(agg.get('cer_median'))}** |")
-    lines.append(f"| **micro ({items} images)** | **{num(agg.get('exact_match_micro'))}** "
-                 f"| **{num(agg.get('cer_micro'))}** |")
-    return "\n".join(lines)
-
-
-def train_run_block(report: dict, source: str) -> str:
-    run = report.get("training_run") or {}
-    command = str(run.get("command") or "—")
-    epochs = run.get("epochs_completed")
-    steps = run.get("steps_completed")
-    planned_steps = run.get("planned_steps")
-    match = re.search(r"--epochs\s+(\d+)", command)
-    planned_epochs = match.group(1) if match else "—"
-    timeline = run.get("loss_timeline") or []
-    loss_first = (timeline[0] or {}).get("loss") if timeline else None
-    loss_last = (timeline[-1] or {}).get("loss") if timeline else None
-    speeds = [(t or {}).get("img_per_s") for t in timeline if (t or {}).get("img_per_s")]
-    speed = f"{min(speeds)}–{max(speeds)} img/s" if speeds else "—"
-    lines = [
-        "| | |",
-        "|---|---|",
-        f"| command | `{command}` |",
-        f"| epochs completed | **{num(epochs)} of {planned_epochs} planned** — "
-        f"stopped: {run.get('stopped', 'by the author')} |",
-        f"| steps completed | **{num(steps)} of {num(planned_steps)}** |",
-        f"| train loss | {num(loss_first)} (epoch 0) → {num(loss_last)} "
-        f"(epoch {len(timeline) - 1}) |",
-        f"| speed | {speed} |",
-        f"| checkpoint (not published) | `{run.get('checkpoint', '—')}` |",
-        f"| source | `{source}` → `training_run` |",
-    ]
-    return "\n".join(lines)
-
-
-def bench_values(report: dict) -> dict[str, str]:
-    modes = report.get("modes") or {}
-    band = ((modes.get("band") or {}).get("full") or {}).get("metrics") or {}
-    frame = ((modes.get("frame") or {}).get("full") or {}).get("metrics") or {}
-    roi_band = band.get("roi_types") or {}
-    roi_frame = frame.get("roi_types") or {}
-    all_band = band.get("all_types") or {}
-    return {
-        "BAND_ACC_ROI": num(roi_band.get("acc_micro")),
-        "FRAME_ACC_ROI": num(roi_frame.get("acc_micro")),
-        "ALL_TYPES_BAND_ACC": num(all_band.get("acc_micro")),
-        "N_ROI_TYPES": str(roi_band.get("types", "—")),
-    }
+def plain_int(value) -> str:
+    if value is None:
+        return MISSING
+    if isinstance(value, float):
+        return str(round(value))
+    return str(value)
 
 
 def ppocrv6_card_values(args, info: dict, dataset_totals: dict | None) -> dict[str, str]:
     dataset_repo = args.dataset_repo or "Titlehhhh/captchaocr-dataset"
-    values: dict[str, str] = {
+    base_model = info.get("base_model") or BASE_MODEL_FALLBACK
+    totals = dataset_totals or {}
+    params = info.get("params")
+    return {
         "REPO_ID": args.repo_id,
         "DATASET_REPO": dataset_repo,
         "DATASET_URL": f"https://huggingface.co/datasets/{dataset_repo}",
-        "BASE_MODEL": "PaddlePaddle/PP-OCRv6_medium_rec_safetensors",
-        "BASE_MODEL_URL": ("https://huggingface.co/PaddlePaddle/"
-                           "PP-OCRv6_medium_rec_safetensors"),
-        "BASE_LICENCE": "Apache-2.0",
-        "MODEL_CLASS": "PPOCRV6SmallRecForTextRecognition",
-        "BACKBONE": "PP-LCNetV4",
-        "N_PARAMS": "—",
-        "HIDDEN_SIZE": "—",
-        "HEAD_CLASSES": "—",
-        "EPOCHS_COMPLETED": "—",
-        "PLANNED_EPOCHS": "—",
-        "STEPS_COMPLETED": "—",
-        "PLANNED_STEPS": "—",
-        "ZERO_STEP_MEDIAN": "—",
-        "AFTER_MEDIAN": "—",
-        "BEST_EPOCH": "—",
-        "LAST_EVAL_EPOCH": "—",
-        "LAST_EVAL_MEDIAN": "—",
-        "TRAIN_RUN_BLOCK": "_(отчёт об обучении не найден)_",
-        "ZERO_STEP_TABLE": "_(отчёт об обучении не найден)_",
+        "BASE_MODEL": base_model,
+        "BASE_MODEL_URL": f"https://huggingface.co/{base_model}",
+        "BASE_LICENCE": BASE_LICENCE_FALLBACK,
+        "MODEL_CLASS": info.get("transformers_class") or MODEL_CLASS_FALLBACK,
+        "BACKBONE": BACKBONE_FALLBACK,
+        "N_PARAMS": grouped_int(params) if isinstance(params, int) else MISSING,
+        "HIDDEN_SIZE": plain_int(info.get("hidden_size")),
+        "HEAD_CLASSES": plain_int(info.get("head_classes")),
+        "EPOCH": plain_int(info.get("epoch")),
+        "STEP": plain_int(info.get("step")),
+        "N_TYPES": str(totals.get("types", MISSING)),
+        "N_SAMPLES": str(totals.get("samples", MISSING)),
+        "N_PNG_FILES": str(totals.get("png_files", MISSING)),
+        "N_PLUGINS": str(totals.get("plugins", MISSING)),
+        "N_ROI_TYPES": str(totals.get("types_with_roi", MISSING)),
     }
-    if dataset_totals:
-        values.update({
-            "N_TYPES": str(dataset_totals.get("types", "—")),
-            "N_SAMPLES": str(dataset_totals.get("samples", "—")),
-            "N_PNG_FILES": str(dataset_totals.get("png_files", "—")),
-            "N_PLUGINS": str(dataset_totals.get("plugins", "—")),
-            "N_ROI_TYPES": str(dataset_totals.get("types_with_roi", "—")),
-        })
-
-    report = load_json_file(TRAINING_REPORT_JSON)
-    if report:
-        source = Path(os.path.relpath(TRAINING_REPORT_JSON, REPO_ROOT)).as_posix()
-        model = report.get("model") or {}
-        values["BASE_MODEL"] = model.get("repo") or values["BASE_MODEL"]
-        values["BASE_MODEL_URL"] = f"https://huggingface.co/{values['BASE_MODEL']}"
-        values["BASE_LICENCE"] = model.get("license") or values["BASE_LICENCE"]
-        values["MODEL_CLASS"] = str(model.get("class") or "").split(".")[-1] \
-            or values["MODEL_CLASS"]
-        values["BACKBONE"] = model.get("backbone") or values["BACKBONE"]
-        values["N_PARAMS"] = grouped_int(model.get("params"))
-        values["HIDDEN_SIZE"] = num(model.get("hidden_size"))
-        values["HEAD_CLASSES"] = grouped_int(model.get("head_out_channels"))
-        zero = (report.get("zero_step") or {}).get("aggregate") or {}
-        values["ZERO_STEP_MEDIAN"] = num(zero.get("exact_match_median"))
-        run = report.get("training_run") or {}
-        command = str(run.get("command") or "")
-        match = re.search(r"--epochs\s+(\d+)", command)
-        values["EPOCHS_COMPLETED"] = num(run.get("epochs_completed"))
-        values["PLANNED_EPOCHS"] = match.group(1) if match else "—"
-        values["STEPS_COMPLETED"] = num(run.get("steps_completed"))
-        values["PLANNED_STEPS"] = num(run.get("planned_steps"))
-        after = report.get("after_training") or {}
-        values["AFTER_MEDIAN"] = num((after.get("aggregate") or {}).get("exact_match_median"))
-        values["BEST_EPOCH"] = num(after.get("best_epoch"))
-        last = after.get("last_evaluation") or {}
-        values["LAST_EVAL_EPOCH"] = num(last.get("epoch"))
-        values["LAST_EVAL_MEDIAN"] = num(last.get("exact_match_median"))
-        values["TRAIN_RUN_BLOCK"] = train_run_block(report, source)
-        values["ZERO_STEP_TABLE"] = zero_step_table(report)
-    else:
-        warn(f"Отчёт об обучении не прочитан ({TRAINING_REPORT_JSON}) — в карточке модели "
-             f"останутся плейсхолдеры.")
-
-    bench = load_json_file(BENCH_JSON)
-    if bench:
-        values.update(bench_values(bench))
-    else:
-        warn(f"Файл бенчмарка не прочитан ({BENCH_JSON}) — в карточке модели останутся "
-             f"плейсхолдеры.")
-    return values
 
 
 def detect_model_template(args, info: dict) -> tuple[str, str]:
@@ -207,22 +94,14 @@ def _round(value) -> str:
 
 
 def extract_results(path: Path | None) -> tuple[str, str]:
-    placeholder = (
-        "**Метрики не указаны.** Файл результатов не передан (`--results`) или в нём "
-        "нет знакомых полей. Числа ниже **не выдуманы** — их нужно вписать вручную "
-        "после замера.\n\n"
-        "| метрика | значение |\n|---|---|\n"
-        "| exact match | — |\n| CER | — |\n| число сэмплов | — |"
-    )
     if path is None:
-        return placeholder, ("Файл результатов не передан (--results): метрики в карточке "
-                             "оставлены плейслдером.")
+        return NO_RESULTS_BLOCK, ""
     try:
         with open(path, encoding="utf-8") as handle:
             data = json.load(handle)
     except (OSError, ValueError) as exc:
-        return placeholder, (f"Не удалось прочитать файл результатов {path}: "
-                             f"{type(exc).__name__}: {exc}")
+        return NO_RESULTS_BLOCK, (f"Не удалось прочитать файл результатов {path}: "
+                                  f"{type(exc).__name__}: {exc}")
 
     overall = data.get("overall") if isinstance(data, dict) else None
     per_type = data.get("per_type") if isinstance(data, dict) else None
@@ -240,17 +119,17 @@ def extract_results(path: Path | None) -> tuple[str, str]:
     n = _pick("n", "n_samples", "count", "total")
 
     if exact is None and cer is None:
-        return placeholder, (f"В файле результатов {path} не найдено полей exact/cer — "
-                             f"метрики оставлены плейслдером.")
+        return NO_RESULTS_BLOCK, (f"В файле результатов {path} не найдено полей exact/cer — "
+                                  f"метрики не указаны.")
 
-    lines = ["| метрика | значение |", "|---|---|"]
+    lines = ["| metric | value |", "|---|---|"]
     if n is not None:
-        lines.append(f"| число сэмплов | {n} |")
+        lines.append(f"| samples | {n} |")
     if exact is not None:
         lines.append(f"| exact match | {_round(exact)} |")
     if cer is not None:
         lines.append(f"| CER | {_round(cer)} |")
     if isinstance(per_type, dict) and per_type:
-        lines.append(f"| типов в отчёте | {len(per_type)} |")
-    block = "\n".join(lines) + f"\n\nИсточник: `{path.name}` (файл передан через `--results`)."
+        lines.append(f"| types in the report | {len(per_type)} |")
+    block = "\n".join(lines) + f"\n\nSource: `{path.name}` (the file passed with `--results`)."
     return block, ""
