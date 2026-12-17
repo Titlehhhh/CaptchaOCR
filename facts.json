@@ -37,6 +37,7 @@
   "model": {
     "family": "PP-OCRv6",
     "variant": "medium",
+    "checkpoint": "all24_v1",
     "base": "PaddlePaddle/PP-OCRv6_medium_rec_safetensors",
     "params_millions": 19.1,
     "size_mb": 77,
@@ -47,67 +48,78 @@
     "code_licence": "MIT"
   },
   "metrics": {
-    "bands": {
-      "median_exact": 0.8875,
-      "micro_exact": 0.7797,
-      "cer": 0.0344
+    "holdout": {
+      "types": 24,
+      "rows": 4802,
+      "median_exact": 0.9475,
+      "micro_exact": 0.8873,
+      "cer_median": 0.0153,
+      "cer_micro": 0.0318
     },
-    "one_stage": {
-      "styles": 22,
-      "medium": {
-        "median_exact": 0.8575,
-        "micro_exact": 0.6434,
-        "cer": 0.0279
+    "independent": {
+      "types": 27,
+      "ocr_types": 24,
+      "rows": 5400,
+      "samples_per_type": 200,
+      "beam_width": 5,
+      "baseline": {
+        "median_exact": 0.93,
+        "micro_exact": 0.7872,
+        "cer": 0.1391
       },
-      "small": {
-        "median_exact": 0.6925,
-        "micro_exact": 0.53,
-        "cer": 0.0754
+      "masked": {
+        "median_exact": 0.93,
+        "micro_exact": 0.7876,
+        "cer": 0.1381
+      },
+      "masked_beam": {
+        "median_exact": 0.94,
+        "micro_exact": 0.7893,
+        "cer": 0.1373
+      },
+      "tta_masked_beam": {
+        "median_exact": 0.945,
+        "micro_exact": 0.7983,
+        "cer": 0.135,
+        "cer_median": 0.015
       }
     },
-    "end_to_end": {
-      "frames": 840,
-      "styles": 21,
-      "ground_truth_band": 66.79,
-      "auto_cropper": 62.26,
-      "whole_frame": 43.57
+    "small_one_stage": {
+      "styles": 22,
+      "median_exact": 0.6925,
+      "micro_exact": 0.53,
+      "cer": 0.0754
     },
-    "split": {
-      "styles": 18,
-      "trained_styles": 12,
-      "unseen_types": 6,
-      "unseen_plugins": 4
-    },
-    "weak_styles": [
-      {"style": "InstantlyMoist", "exact": 0.24},
-      {"style": "XProtect/map", "exact": 0.27},
-      {"style": "XProtect/code", "exact": 0.36},
-      {"style": "sonar/standard", "exact": 0.571}
+    "weak_types": [
+      {"style": "InstantlyMoist/Captcha", "exact": 0.55},
+      {"style": "XProtect/map", "exact": 0.63},
+      {"style": "XProtect/code", "exact": 0.66},
+      {"style": "sonar/complex", "exact": 0.79}
     ],
-    "strong_styles": [
+    "strong_types": [
       {"style": "Krypton/map", "exact": 1.0},
       {"style": "ReproductionCAPTCHA", "exact": 1.0},
-      {"style": "AnBot", "exact": 0.995},
-      {"style": "CaptchaVerifyZ", "exact": 0.978}
+      {"style": "AnBot/captcha", "exact": 1.0},
+      {"style": "CaptchaVerifyZ/map", "exact": 1.0}
     ],
     "small_vs_medium": {
       "size_ratio": 3.6,
-      "speed_ratio": 1.4,
-      "median_exact_loss": 16.5
-    },
-    "real_screenshots": {
-      "read": 6,
-      "total": 6
+      "speed_ratio": 1.4
     }
   },
   "training": {
-    "styles": 12,
-    "rows_per_style": 1500,
+    "styles": 24,
+    "rows_per_style": 3000,
     "holdout_per_style": 200,
-    "epochs": 5,
+    "epochs": 6,
     "batch_size": 32,
-    "learning_rate": "8e-6",
+    "learning_rate": "5e-6",
+    "head_learning_rate": "1e-5",
+    "freeze_stages": 3,
+    "seed": 42,
+    "workers": 4,
     "best_epoch": 4,
+    "best_step": 10500,
     "cropper_max_candidates": 32
   },
   "inference": {
@@ -160,22 +172,21 @@
     "dataset.generators.types": {"source": "git history 8c6edaf", "note": "captcha types the Java generators in the tree reproduce; no public file states it now"},
     "model.family": {"source": "Hugging Face model card", "note": "recogniser family"},
     "model.variant": {"source": "Hugging Face model card", "note": "recogniser size"},
+    "model.checkpoint": {"source": "finetune_meta.json in the published checkpoint", "note": "published fine-tune run"},
     "model.base": {"source": "PaddlePaddle pretrained weights", "note": "checkpoint the fine-tune starts from"},
     "model.params_millions": {"source": "Hugging Face model card", "note": "parameters of the published fine-tune"},
     "model.size_mb": {"source": "Hugging Face model card, safetensors", "note": "download size of the published checkpoint"},
     "model.vocab_classes": {"source": "training report, git history", "note": "recognition head width after --expand-charset"},
     "model.vocab_classes_base": {"source": "training report, git history", "note": "recognition head width before --expand-charset"},
     "model.vocab_extra_letters": {"source": "training report, git history", "note": "lowercase Cyrillic letters added to the head"},
-    "metrics.bands": {"source": "closed evaluation split of 18 styles (12 trained styles with held-out rows and 6 unseen types from 4 plugins); measurement scripts live in git history", "note": "exact match and CER on cropped answer bands; medium = published universal_v1"},
-    "metrics.one_stage": {"source": "one-stage recipe, 22 held-out styles; reports live in git history", "note": "medium=universal_v1, small=small_kd_all_v2 (epoch 1, step 1788); separate split from the 18-style answer-band evaluation"},
-    "metrics.end_to_end": {"source": "end-to-end run over 840 frames of 21 styles; reports live in git history", "note": "frame -> find band -> read"},
-    "metrics.split": {"source": "closed evaluation split, reports live in git history", "note": "18 styles = 12 trained styles with held-out rows + 6 unseen types from 4 plugins"},
-    "metrics.weak_styles": {"source": "evaluation report, git history", "note": "weakest styles on the evaluation split"},
-    "metrics.strong_styles": {"source": "evaluation report, git history", "note": "strongest styles on the evaluation split"},
-    "metrics.small_vs_medium": {"source": "PP-OCRv6 small against medium, git history", "note": "size, speed and accuracy trade-off"},
-    "metrics.real_screenshots": {"source": "manual check on confirmed server screenshots", "note": "real screenshots are not published"},
-    "training": {"source": "published recipe, git history", "note": "how the published checkpoint was trained"},
-    "inference": {"source": "benchmark on GTX 1080 Ti, git history", "note": "latency and VRAM of the published checkpoint"},
+    "metrics.holdout": {"source": "train/runs/ppocrv6/all24_v1/result.json#final.held_out; train/eval_per_type.py per-type evaluation", "note": "grouped holdout of the all24_v1 training split, local renders, GT band or full frame, greedy decoding"},
+    "metrics.independent": {"source": "tmp/eval_all24_v1.json from train/eval_per_type.py", "note": "independent seed-42 200/type sample over 27 local types, 5,400 rows; GT band or full frame; 3 word-to-number types score 0 OCR"},
+    "metrics.small_one_stage": {"source": "small_kd_all_v2 report, git history", "note": "small model one-stage evaluation on 22 held-out styles of its own split; not comparable to medium's local-render protocol"},
+    "metrics.weak_types": {"source": "tmp/eval_all24_v1.json, TTA + masked beam per-type results", "note": "weakest OCR-able types on the 27-type local-render sample"},
+    "metrics.strong_types": {"source": "tmp/eval_all24_v1.json, TTA + masked beam per-type results", "note": "strongest OCR-able types on the 27-type local-render sample"},
+    "metrics.small_vs_medium": {"source": "PP-OCRv6 small against medium, git history", "note": "size and speed trade-off; small accuracy is on a different split"},
+    "training": {"source": "train/runs/ppocrv6/all24_v1/log.txt and result.json", "note": "recipe of the published all24_v1 checkpoint"},
+    "inference": {"source": "benchmark on GTX 1080 Ti, git history", "note": "latency and VRAM of the same PP-OCRv6 medium architecture"},
     "links": {"source": "Hugging Face and GitHub", "note": "public locations of the artefacts"}
   },
   "spread": {
@@ -289,109 +300,184 @@
       "files": {"CITATION.cff": "error", "README.md": "warn", "README.ru.md": "warn", "docs/index.html": "warn"},
       "note": "licence of the code"
     },
-    "metrics.bands.median_exact": {
+    "metrics.holdout.types": {
       "files": {"docs/index.html": "error"},
       "any_of": ["docs/index.html", "docs/*.md"],
-      "note": "median exact match on cropped answer bands"
+      "note": "types in the grouped holdout"
     },
-    "metrics.bands.micro_exact": {
+    "metrics.holdout.rows": {
       "files": {"docs/index.html": "error"},
       "any_of": ["docs/index.html", "docs/*.md"],
-      "note": "micro exact match on cropped answer bands"
+      "note": "rows in the grouped holdout"
     },
-    "metrics.bands.cer": {
+    "metrics.holdout.median_exact": {
       "files": {"docs/index.html": "error"},
       "any_of": ["docs/index.html", "docs/*.md"],
-      "note": "character error rate on cropped answer bands"
+      "note": "median exact on the grouped holdout"
     },
-    "metrics.one_stage.styles": {"files": {"docs/index.html": "error"}, "note": "held-out styles of the one-stage comparison"},
-    "metrics.one_stage.medium.median_exact": {"files": {"docs/index.html": "error"}, "note": "medium, one-stage recipe"},
-    "metrics.one_stage.medium.micro_exact": {"files": {"docs/index.html": "error"}, "note": "medium, one-stage recipe"},
-    "metrics.one_stage.medium.cer": {"files": {"docs/index.html": "error"}, "note": "medium, one-stage recipe"},
-    "metrics.one_stage.small.median_exact": {
+    "metrics.holdout.micro_exact": {
       "files": {"docs/index.html": "error"},
       "any_of": ["docs/index.html", "docs/*.md"],
-      "note": "small, one-stage recipe"
+      "note": "micro exact on the grouped holdout"
     },
-    "metrics.one_stage.small.micro_exact": {"files": {"docs/index.html": "error"}, "note": "small, one-stage recipe"},
-    "metrics.one_stage.small.cer": {"files": {"docs/index.html": "error"}, "note": "small, one-stage recipe"},
-    "metrics.end_to_end.frames": {
+    "metrics.holdout.cer_median": {
       "files": {"docs/index.html": "error"},
       "any_of": ["docs/index.html", "docs/*.md"],
-      "note": "frames in the end-to-end run"
+      "note": "median CER on the grouped holdout"
     },
-    "metrics.end_to_end.styles": {"files": {"docs/index.html": "error"}, "note": "styles in the end-to-end run"},
-    "metrics.end_to_end.ground_truth_band": {
+    "metrics.holdout.cer_micro": {
       "files": {"docs/index.html": "error"},
       "any_of": ["docs/index.html", "docs/*.md"],
-      "note": "end-to-end exact with the ground-truth band"
+      "note": "micro CER on the grouped holdout"
     },
-    "metrics.end_to_end.auto_cropper": {
+    "metrics.independent.types": {
       "files": {"docs/index.html": "error"},
       "any_of": ["docs/index.html", "docs/*.md"],
-      "note": "end-to-end exact with the automatic cropper"
+      "note": "types in the independent local-render sample"
     },
-    "metrics.end_to_end.whole_frame": {
+    "metrics.independent.ocr_types": {
       "files": {"docs/index.html": "error"},
       "any_of": ["docs/index.html", "docs/*.md"],
-      "note": "end-to-end exact on the whole frame"
+      "note": "OCR-able types trained and scored in the independent sample"
     },
-    "metrics.split.styles": {
+    "metrics.independent.rows": {
       "files": {"docs/index.html": "error"},
       "any_of": ["docs/index.html", "docs/*.md"],
-      "note": "styles in the closed evaluation split"
+      "note": "rows in the independent local-render sample"
     },
-    "metrics.split.trained_styles": {
+    "metrics.independent.samples_per_type": {
       "files": {"docs/index.html": "error"},
       "any_of": ["docs/index.html", "docs/*.md"],
-      "note": "trained styles with held-out rows in the closed evaluation split"
+      "note": "rows per type in the independent sample"
     },
-    "metrics.split.unseen_types": {
+    "metrics.independent.beam_width": {
       "files": {"docs/index.html": "error"},
       "any_of": ["docs/index.html", "docs/*.md"],
-      "note": "unseen types in the closed evaluation split"
+      "note": "prefix beam width used in the independent evaluation"
     },
-    "metrics.split.unseen_plugins": {
+    "metrics.independent.baseline.median_exact": {
       "files": {"docs/index.html": "error"},
       "any_of": ["docs/index.html", "docs/*.md"],
-      "note": "unseen plugins represented by the unseen types"
+      "note": "baseline greedy median exact on the independent sample"
     },
-    "metrics.weak_styles[0].exact": {
+    "metrics.independent.baseline.micro_exact": {
       "files": {"docs/index.html": "error"},
       "any_of": ["docs/index.html", "docs/*.md"],
-      "note": "weakest style"
+      "note": "baseline greedy micro exact on the independent sample"
     },
-    "metrics.weak_styles[1].exact": {
+    "metrics.independent.baseline.cer": {
       "files": {"docs/index.html": "error"},
       "any_of": ["docs/index.html", "docs/*.md"],
-      "note": "weak style"
+      "note": "baseline greedy CER on the independent sample"
     },
-    "metrics.weak_styles[2].exact": {
+    "metrics.independent.masked.median_exact": {
       "files": {"docs/index.html": "error"},
       "any_of": ["docs/index.html", "docs/*.md"],
-      "note": "weak style"
+      "note": "masked greedy median exact on the independent sample"
     },
-    "metrics.weak_styles[3].exact": {
+    "metrics.independent.masked.micro_exact": {
       "files": {"docs/index.html": "error"},
       "any_of": ["docs/index.html", "docs/*.md"],
-      "note": "weak style"
+      "note": "masked greedy micro exact on the independent sample"
     },
-    "metrics.strong_styles[0].exact": {"files": {"docs/index.html": "error"}, "note": "strongest style"},
-    "metrics.strong_styles[1].exact": {"files": {"docs/index.html": "error"}, "note": "strongest style"},
-    "metrics.strong_styles[2].exact": {"files": {"docs/index.html": "error"}, "note": "strongest style"},
-    "metrics.strong_styles[3].exact": {"files": {"docs/index.html": "error"}, "note": "strongest style"},
+    "metrics.independent.masked.cer": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "masked greedy CER on the independent sample"
+    },
+    "metrics.independent.masked_beam.median_exact": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "masked beam median exact on the independent sample"
+    },
+    "metrics.independent.masked_beam.micro_exact": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "masked beam micro exact on the independent sample"
+    },
+    "metrics.independent.masked_beam.cer": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "masked beam CER on the independent sample"
+    },
+    "metrics.independent.tta_masked_beam.median_exact": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "TTA + masked beam median exact on the independent sample"
+    },
+    "metrics.independent.tta_masked_beam.micro_exact": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "TTA + masked beam micro exact on the independent sample"
+    },
+    "metrics.independent.tta_masked_beam.cer": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "TTA + masked beam CER on the independent sample"
+    },
+    "metrics.independent.tta_masked_beam.cer_median": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "TTA + masked beam median CER on the independent sample"
+    },
+    "metrics.small_one_stage.styles": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "held-out styles of the small model one-stage evaluation"
+    },
+    "metrics.small_one_stage.median_exact": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "small model one-stage median exact"
+    },
+    "metrics.small_one_stage.micro_exact": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "small model one-stage micro exact"
+    },
+    "metrics.small_one_stage.cer": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "small model one-stage CER"
+    },
+    "metrics.weak_types[0].exact": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "weakest OCR-able type exact"
+    },
+    "metrics.weak_types[1].exact": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "weak OCR-able type exact"
+    },
+    "metrics.weak_types[2].exact": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "weak OCR-able type exact"
+    },
+    "metrics.weak_types[3].exact": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "weak OCR-able type exact"
+    },
+    "metrics.strong_types[0].exact": {"files": {"docs/index.html": "error"}, "note": "strongest type exact"},
+    "metrics.strong_types[1].exact": {"files": {"docs/index.html": "error"}, "note": "strongest type exact"},
+    "metrics.strong_types[2].exact": {"files": {"docs/index.html": "error"}, "note": "strongest type exact"},
+    "metrics.strong_types[3].exact": {"files": {"docs/index.html": "error"}, "note": "strongest type exact"},
     "metrics.small_vs_medium.size_ratio": {"files": {"docs/index.html": "error"}, "note": "how much smaller small is"},
     "metrics.small_vs_medium.speed_ratio": {"files": {"docs/index.html": "error"}, "note": "how much faster small is"},
-    "metrics.small_vs_medium.median_exact_loss": {"files": {"docs/index.html": "error"}, "note": "median exact points lost by small"},
-    "metrics.real_screenshots.read": {"files": {"docs/index.html": "error"}, "note": "real screenshots read correctly"},
-    "metrics.real_screenshots.total": {"files": {"docs/index.html": "error"}, "note": "real screenshots checked"},
-    "training.styles": {"files": {"docs/index.html": "error"}, "note": "training styles"},
-    "training.rows_per_style": {"files": {"docs/index.html": "error"}, "note": "training rows per style"},
-    "training.holdout_per_style": {"files": {"docs/index.html": "error"}, "note": "held-out rows per style"},
+    "training.styles": {"files": {"docs/index.html": "error"}, "note": "training types"},
+    "training.rows_per_style": {"files": {"docs/index.html": "error"}, "note": "training rows per type"},
+    "training.holdout_per_style": {"files": {"docs/index.html": "error"}, "note": "held-out rows per type"},
     "training.epochs": {"files": {"docs/index.html": "error"}, "note": "epochs of the published recipe"},
     "training.batch_size": {"files": {"docs/index.html": "error"}, "note": "batch size of the published recipe"},
     "training.learning_rate": {"files": {"docs/index.html": "error"}, "note": "learning rate of the published recipe"},
+    "training.head_learning_rate": {"files": {"docs/index.html": "error"}, "note": "head learning rate of the published recipe"},
+    "training.freeze_stages": {"files": {"docs/index.html": "error"}, "note": "frozen backbone stages of the published recipe"},
+    "training.seed": {"files": {"docs/index.html": "error"}, "note": "training seed"},
+    "training.workers": {"files": {"docs/index.html": "error"}, "note": "data loader workers"},
     "training.best_epoch": {"files": {"docs/index.html": "error"}, "note": "epoch of the best checkpoint"},
+    "training.best_step": {"files": {"docs/index.html": "error"}, "note": "step of the best checkpoint"},
     "training.cropper_max_candidates": {"files": {"docs/index.html": "error"}, "note": "answer-band candidates proposed by the cropper"},
     "inference.gpu": {"files": {"docs/index.html": "error"}, "note": "benchmark GPU"},
     "inference.batch1.latency_ms": {"files": {"docs/index.html": "error"}, "note": "latency per image, batch 1"},
@@ -429,7 +515,7 @@
   },
   "known_numbers": {
     "note": "Numbers in the public files that are not facts: ports, versions, dates, render counters, script flags. Add a number here when it is not a fact, otherwise the check reports it as unknown.",
-    "values": ["100", "10000", "21", "3.13", "8765", "8000", "1.2.0", "2026", "12", "17", "2.0", "3.0", "1.0", "400", "60", "8", "5e-6", "1e-5", "16", "0", "2440", "1788", "25", "15", "120000", "150000", "2567", "9984", "999"]
+    "values": ["100", "10000", "21", "3.13", "8765", "8000", "1.2.0", "2026", "12", "17", "2.0", "3.0", "1.0", "400", "60", "8", "5e-6", "1e-5", "16", "0", "2440", "1788", "25", "15", "120000", "150000", "2567", "9984", "999", "79.83", "83", "2800", "0.925"]
   },
   "stale": {
     "note": "Strings that used to describe an older snapshot. If one of them shows up in a public file, the file still carries an old number.",
@@ -458,19 +544,27 @@
       {"pattern": "23,000", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published image count"},
       {"pattern": "23 000", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published image count"},
       {"pattern": "23k", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published image count"},
-      {"pattern": "20 types", "files": ["README.md", "README.ru.md", "CITATION.cff", "docs/index.html", "docs/*.md"], "why": "old published type count"},
-      {"pattern": "20 типов", "files": ["README.md", "README.ru.md", "CITATION.cff", "docs/index.html", "docs/*.md"], "why": "old published type count"},
-      {"pattern": "21 types", "files": ["README.md", "README.ru.md", "CITATION.cff", "docs/index.html", "docs/*.md"], "why": "old published type count"},
-      {"pattern": "21 тип", "files": ["README.md", "README.ru.md", "CITATION.cff", "docs/index.html", "docs/*.md"], "why": "old published type count"},
-      {"pattern": "9 parquet", "files": ["README.md", "README.ru.md", "CITATION.cff", "docs/index.html", "docs/*.md"], "why": "old shard count"},
-      {"pattern": "10 parquet", "files": ["README.md", "README.ru.md", "CITATION.cff", "docs/index.html", "docs/*.md"], "why": "old shard count"},
-      {"pattern": "9 files", "files": ["README.md", "README.ru.md", "CITATION.cff", "docs/index.html", "docs/*.md"], "why": "old shard count"},
-      {"pattern": "10 files", "files": ["README.md", "README.ru.md", "CITATION.cff", "docs/index.html", "docs/*.md"], "why": "old shard count"},
-      {"pattern": "1K<n<10K", "files": ["README.md", "README.ru.md", "CITATION.cff", "docs/index.html", "docs/*.md"], "why": "old sample-count description"},
-      {"pattern": "weights are not published", "files": ["README.md", "README.ru.md", "CITATION.cff", "docs/index.html", "docs/*.md"], "why": "the weights are published"},
+      {"pattern": "20 types", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published type count"},
+      {"pattern": "20 типов", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published type count"},
+      {"pattern": "21 types", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published type count"},
+      {"pattern": "21 тип", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published type count"},
+      {"pattern": "9 parquet", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old shard count"},
+      {"pattern": "10 parquet", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old shard count"},
+      {"pattern": "9 files", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old shard count"},
+      {"pattern": "10 files", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old shard count"},
+      {"pattern": "1K<n<10K", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old sample-count description"},
+      {"pattern": "weights are not published", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "the weights are published"},
       {"pattern": "docs/PLUGINS.md", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "the file was deleted"},
-      {"pattern": "reports/", "files": ["README.md", "README.ru.md", "CITATION.cff", "docs/index.html", "docs/*.md"], "why": "the report archive was deleted"},
-      {"pattern": "bench/", "files": ["README.md", "README.ru.md", "CITATION.cff", "docs/index.html", "docs/*.md"], "why": "the benchmark harness was deleted"}
+      {"pattern": "reports/", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "the report archive was deleted"},
+      {"pattern": "bench/", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "the benchmark harness was deleted"},
+      {"pattern": "0.8875", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old 18-style answer-band median exact"},
+      {"pattern": "0.7797", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old 18-style answer-band micro exact"},
+      {"pattern": "0.0344", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old 18-style answer-band CER"},
+      {"pattern": "0.8575", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old one-stage medium median exact"},
+      {"pattern": "66.79", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old end-to-end ground-truth band"},
+      {"pattern": "62.26", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old end-to-end automatic cropper"},
+      {"pattern": "43.57", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old end-to-end whole frame"},
+      {"pattern": "16.5", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old small-vs-medium median exact gap"}
     ]
   },
   "watch": [

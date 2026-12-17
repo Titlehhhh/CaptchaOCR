@@ -9,7 +9,7 @@
 [![dataset](https://img.shields.io/badge/dataset-270k_PNG-blue)](https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset)
 [![types](https://img.shields.io/badge/types-27-informational)](https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset)
 [![model](https://img.shields.io/badge/model-PP--OCRv6_medium-orange)](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium)
-![end-to-end exact](https://img.shields.io/badge/end-to-end_exact-62%25-brightgreen)
+![micro exact](https://img.shields.io/badge/micro_exact-79.83%25-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT_%2B_upstream-blue)
 
 A neural network that reads Minecraft captchas, trained on a dataset that reproduces the captchas of real anti-bot plugins. The Java generators in `dataset/generator` and `dataset/generator_ru` reproduce the captchas drawn by 13 real plugins and produce 27 types — 270,000 PNG images, each with labels: what the player types and where the answer line is. Four published `limbo-photo-3digit` types were rendered by a Python generator that is not in this repository, so the generators in the tree cannot rebuild those; see [Local renders](docs/DATASET.md#local-renders). Try the model in your browser at [titlehhhh.github.io/CaptchaOCR/demo/](https://titlehhhh.github.io/CaptchaOCR/demo/); the [gallery and metrics page](https://titlehhhh.github.io/CaptchaOCR/) shows every published type and how accuracy was measured.
@@ -66,13 +66,20 @@ Each dataset row has the columns `image` (PNG bytes), `answer` (the code the pla
 
 ![picture → answer band → text](assets/pipeline.png)
 
-The end-to-end run measures the whole chain on 840 frames of 21 styles, not just the model on a pre-cut line.
+The published medium checkpoint (`all24_v1`) is trained on the 24 OCR-able types of the dataset (the 3 word-to-number types are excluded). Numbers below were measured on local renders from `dataset/out` and `dataset/out_ru`: the ground-truth answer band where a type has one, the whole frame otherwise. They do not use the automatic cropper, and the generators are not seeded, so a rebuild renders a different image set.
 
-| band from ground truth (ceiling) | band found automatically | whole frame |
-|---:|---:|---:|
-| 66.79% | **62.26%** | 43.57% |
+On the grouped holdout of the training split (24 OCR-able types, 4,802 rows, greedy decoding, best epoch 4), the model scores median exact 0.9475, micro exact 0.8873, median CER 0.0153 and micro CER 0.0318.
 
-On cropped answer bands of the closed evaluation split (18 styles: 12 trained styles with held-out rows and 6 unseen types from 4 plugins), the medium model scores median exact 0.8875, micro exact 0.7797 and CER 0.0344. These are numbers on the old 18-style split, not a 27-type benchmark; the published medium checkpoint was trained on only 12 styles. In a separate one-stage evaluation on 22 held-out styles, the published medium checkpoint (`universal_v1`, best epoch 4, step 2440) reaches median exact 0.8575 and the published PP-OCRv6 small checkpoint (`small_kd_all_v2`, best epoch 1, step 1788, its own run on 22 train types including the sonar styles) reaches 0.6925; that split is not the same as the 0.8875 one. Small is about 3.6x smaller and 16.5 points worse there, so it is not a drop-in replacement. What the model handles well and where it fails is in [`docs/MODEL.md`](docs/MODEL.md#what-works-and-what-does-not).
+On an independent seed-42 sample of 200 rows per type over all 27 types (5,400 rows; the 3 word-to-number types are excluded from training and score 0 on OCR), type-aware decoding scores:
+
+| Decoding | Median exact | Micro exact | CER |
+|---|---:|---:|---:|
+| Baseline greedy | 0.9300 | 0.7872 | 0.1391 |
+| Masked greedy | 0.9300 | 0.7876 | 0.1381 |
+| Masked beam | 0.9400 | 0.7893 | 0.1373 |
+| TTA + masked beam | 0.9450 | 0.7983 | 0.1350 |
+
+TTA averages logits over the views `id`, `vshift-1` and `vshift+1`; beam width is 5. PP-OCRv6 small is a separate run (`small_kd_all_v2`, epoch 1, step 1788) trained on 22 train types including the sonar styles; on its own one-stage evaluation over 22 held-out styles it scores median exact 0.6925, micro exact 0.5300 and CER 0.0754. That split differs from the tables above, so the scores are not directly comparable. Small is about 3.6x smaller, fails on Cyrillic and stylised fonts, and is not a drop-in replacement for medium. What the model handles well and where it fails is in [`docs/MODEL.md`](docs/MODEL.md#what-works-and-what-does-not).
 
 ## Repository map
 

@@ -52,6 +52,9 @@ A fine-tuned PP-OCRv6 medium recogniser that reads a cropped answer band (or a w
 styles without a band) from Minecraft anti-bot captchas. 19.1M parameters, 77 MB checkpoint,
 18,762 output classes. Latin letters, digits and the Cyrillic letters present in the dataset.
 
+The published checkpoint is `all24_v1`. It is trained on the 24 OCR-able types of the local render
+tree (27 types minus the 3 word-to-number types); 3 word-to-number types are excluded.
+
 ## Usage
 
 ```python
@@ -87,48 +90,70 @@ for i in ids:
     prev = i
 print("".join(text))
 ```
+
 </details>
 
 ## Results
 
-Evaluation split: 18 styles (12 trained styles with held-out rows and 6 unseen types from 4
-plugins), on cropped answer bands. These figures belong to the old 18-style split, not a 27-type
-benchmark; the published medium model was trained only on 12 styles.
+All numbers below were measured on local renders from `dataset/out` and `dataset/out_ru`: the
+ground-truth answer band where the type has a `roi`, the whole frame otherwise. They are not from
+the automatic cropper pipeline. The generators are not seeded, so a fresh rebuild renders a
+different image set.
+
+Grouped holdout of the training split (24 OCR-able types, 200 rows per type, 4,802 rows, greedy
+decoding, best epoch 4):
 
 | Metric | Score |
 |---|---:|
-| Median exact | 0.8875 |
-| Micro exact | 0.7797 |
-| CER | 0.0344 |
+| Median exact | 0.9475 |
+| Micro exact | 0.8873 |
+| Median CER | 0.0153 |
+| Micro CER | 0.0318 |
 
-End to end on 840 frames of 21 styles:
+Independent sample over all 27 dataset types (seed 42, 200 rows per type, 5,400 rows). The 3
+word-to-number types are excluded from training and score 0 on OCR; the other 24 types use the
+type-aware masks of `webapp/type_policy.py`. TTA averages logits over the views `id`, `vshift-1`
+and `vshift+1`; beam width is 5.
 
-| Input to the recogniser | Exact answer |
-|---|---:|
-| Ground-truth answer band (ceiling) | 66.79% |
-| Automatic cropper | 62.26% |
-| Whole frame | 43.57% |
+| Decoding | Median exact | Micro exact | CER |
+|---|---:|---:|---:|
+| Baseline greedy | 0.9300 | 0.7872 | 0.1391 |
+| Masked greedy | 0.9300 | 0.7876 | 0.1381 |
+| Masked beam | 0.9400 | 0.7893 | 0.1373 |
+| TTA + masked beam | 0.9450 | 0.7983 | 0.1350 |
 
-Strongest styles on the split: `Krypton/map` 1.000, `ReproductionCAPTCHA` 1.000, `AnBot` 0.995,
-`CaptchaVerifyZ` 0.978. Weakest: `InstantlyMoist` 0.240, `XProtect/map` 0.270, `XProtect/code`
-0.360, `sonar/standard` 0.571.
+With TTA + masked beam, `Krypton/map`, `ReproductionCAPTCHA`, `AnBot/captcha` and
+`CaptchaVerifyZ/map` reach 1.000; the weakest OCR-able types are `InstantlyMoist/Captcha` 0.550,
+`XProtect/map` 0.630, `XProtect/code` 0.660 and `sonar/complex` 0.790.
 
 ## What it supports and what it does not
 
 | Supports | Does not support |
 |---|---|
 | Cropped answer bands, noisy bands with lines and shifts, coloured backgrounds | 3 word-to-number styles where the answer is digits but the image shows a word: they need a solver step, not OCR |
-| Latin letters, digits, uppercase Cyrillic and the 14 lowercase Cyrillic letters in the dataset dictionary | Characters outside the 18,762-class dictionary, and captcha styles absent from training (the model was trained on 12 styles) |
-| Styles close to the trained plugins | A whole game screenshot without a cropper: the cropper ships with the code, not the weights |
+| Latin letters, digits, uppercase Cyrillic and the 14 lowercase Cyrillic letters in the dataset dictionary | Characters outside the 18,762-class dictionary, and captcha styles absent from training (the model was trained on 24 types) |
+| Whole frames for the trained types without an answer band | A whole game screenshot without a cropper: the cropper ships with the code, not the weights |
 | One line of text per image | A guarantee on a style absent from training |
 
 ## Limitations
 
-* Styles without an answer band are read as whole frames and score lowest.
-* The automatic cropper is the end-to-end bottleneck, not the recogniser.
-* PP-OCRv6 small is not a drop-in replacement for medium: on a separate one-stage evaluation of 22 held-out styles it loses 16.5 points of median exact (0.6925 against 0.8575). The medium score is the published `universal_v1` checkpoint; the small score is `small_kd_all_v2` (epoch 1, step 1788), its own run on 22 train types including the sonar styles.
-* On 3 word-to-number styles OCR scores 0%; `webapp/numberword.py` solves 100% of local label rows on those types, but the solver alone does not fix them until the types are added to a fine-tune.
-* On 6 confirmed real server screenshots the production cropper reads 6 of 6.
+* The 3 word-to-number types score 0% OCR because they are excluded from training; OCR reads the
+  visible Russian number word, so `webapp/numberword.py` is needed to turn it into digits. The
+  solver maps 100% of local label rows on those types, but it needs the OCR text and does not
+  replace adding the types to training.
+* `InstantlyMoist/Captcha/textcaptcha` is the weakest trained type; `XProtect/code` and
+  `XProtect/map` are read as whole frames and also remain lowest. `haq/mapcha/map` scores 0.925
+  with TTA + masked beam, below the strongest types.
+* The local render generators are not seeded, so the exact training and evaluation images cannot
+  be rebuilt byte for byte; the evaluation uses ground-truth bands and full frames, not the
+  automatic cropper.
+* PP-OCRv6 small is a separate run (`small_kd_all_v2`, epoch 1, step 1788) trained on 22 train
+  types including the sonar styles. Its own one-stage evaluation on 22 held-out styles scores
+  median exact 0.6925, micro exact 0.5300, CER 0.0754; that is a different split and protocol from
+  the numbers above, so it is not directly comparable. Small is not a drop-in replacement for
+  medium and fails on Cyrillic and stylised fonts.
+* On 6 confirmed real server screenshots the production cropper reads 6 of 6; those screenshots
+  are not published and are not part of the dataset.
 
 ## Dataset
 
@@ -151,8 +176,11 @@ snapshot respectively.
 * Base: `PaddlePaddle/PP-OCRv6_medium_rec_safetensors` (Apache-2.0).
 * CTC head extended from 18,710 to 18,762 classes with `--expand-charset`, including 14
   lowercase Cyrillic letters.
-* 12 training styles, 1,500 rows per style with 200 held out, 5 epochs, batch 32, learning rate
-  8e-6, best checkpoint at epoch 4. Three word-to-number styles are excluded.
+* Continued from a local `universal_v1` checkpoint, which is not in the repository.
+* 24 OCR-able types (the 3 word-to-number types are excluded), 3,000 rows per type with 200 rows
+  per type held out grouped by answer, whole-frame examples for types without a `roi`, 6 epochs,
+  batch 32, learning rate 5e-6, head learning rate 1e-5, 3 frozen stages, strong augmentation,
+  seed 42; best checkpoint at epoch 4, step 10,500.
 * Reproducibility limits are in [docs/TRAINING.md](https://github.com/Titlehhhh/CaptchaOCR/blob/main/docs/TRAINING.md).
 
 ## Browser ONNX build
@@ -190,13 +218,10 @@ base_model:
 
 # CaptchaOCR PP-OCRv6 small
 
-PP-OCRv6 small fine-tuned on the CaptchaOCR dataset. Training metadata shows a different run
-from [`Titlehhhh/captchaocr-ppocrv6-medium`](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium):
-this checkpoint is epoch 1, step 1788 (`small_kd_all_v2`), while medium is epoch 4, step 2440
-(`universal_v1`). Small comes from its own runs on 22 train types including the sonar styles. It
-is **not a drop-in replacement** for medium: median exact 0.6925 against 0.8575 on the one-stage
-evaluation (22 held-out styles, a different split from the 0.8875 answer-band evaluation), about
-3.6x smaller and 16.5 points worse. It fails on Cyrillic and stylised fonts.
+PP-OCRv6 small fine-tuned on the CaptchaOCR dataset. This checkpoint is epoch 1, step 1788
+(`small_kd_all_v2`), a separate run from the published medium (`all24_v1`). Small was trained on
+22 train types including the sonar styles. It is **not a drop-in replacement** for medium and it
+fails on Cyrillic and stylised fonts.
 
 - 5.3M parameters, 18,762 output classes, safetensors
 - Base model: `PaddlePaddle/PP-OCRv6_small_rec_safetensors`
@@ -221,13 +246,15 @@ print(proc.post_process_text_recognition(logits))
 
 ## Evaluation
 
-One-stage evaluation on 22 held-out styles, a separate split from the 18-style answer-band
-evaluation; medium is the published `universal_v1` checkpoint and small is `small_kd_all_v2`:
+On its own one-stage evaluation over 22 held-out styles, a separate split from the 27-type
+local-render evaluation of medium, `small_kd_all_v2` scores:
 
 | One-stage recipe, 22 styles | Median exact | Micro exact | CER |
 |---|---:|---:|---:|
-| PP-OCRv6 medium fine-tuned | 0.8575 | 0.6434 | 0.0279 |
 | PP-OCRv6 small fine-tuned | 0.6925 | 0.5300 | 0.0754 |
+
+The published medium checkpoint (`all24_v1`) is not evaluated on this split, so the two cards are
+not directly comparable. Medium: [Titlehhhh/captchaocr-ppocrv6-medium](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium).
 
 ## Browser ONNX build
 
@@ -249,8 +276,8 @@ pretty_name: CaptchaOCR PP-OCRv6 medium (ONNX, browser demo)
 
 # CaptchaOCR PP-OCRv6 medium - ONNX
 
-ONNX build of the fine-tuned medium recogniser for the
-[browser demo](https://titlehhhh.github.io/CaptchaOCR/demo/) and ONNX Runtime Web.
+ONNX build of the fine-tuned medium recogniser (`all24_v1`, trained on the 24 OCR-able types) for
+the [browser demo](https://titlehhhh.github.io/CaptchaOCR/demo/) and ONNX Runtime Web.
 The Transformers checkpoint it comes from is
 [Titlehhhh/captchaocr-ppocrv6-medium](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium).
 
@@ -260,6 +287,29 @@ The Transformers checkpoint it comes from is
 Input `pixel_values`: float32 `[batch, 3, 48, 320]`, RGB normalised to [-1, 1], BGR channel order
 as in the original processor.
 Output `logits`: float32 `[batch, 40, 18762]` (raw logits, before softmax).
+
+## Results
+
+Measured on local renders (`dataset/out`, `dataset/out_ru`), ground-truth answer band where the
+type has one and whole frame otherwise, not the automatic cropper. The generators are not seeded.
+
+Grouped holdout of the training split (24 OCR-able types, 4,802 rows, greedy): median exact
+0.9475, micro exact 0.8873, median CER 0.0153, micro CER 0.0318.
+
+Independent seed-42 sample over all 27 types (200 rows per type, 5,400 rows; the 3 word-to-number
+types are excluded from training and score 0 on OCR):
+
+| Decoding | Median exact | Micro exact | CER |
+|---|---:|---:|---:|
+| Baseline greedy | 0.9300 | 0.7872 | 0.1391 |
+| Masked greedy | 0.9300 | 0.7876 | 0.1381 |
+| Masked beam | 0.9400 | 0.7893 | 0.1373 |
+| TTA + masked beam | 0.9450 | 0.7983 | 0.1350 |
+
+Limitations: the 3 word-to-number types need the solver in `webapp/numberword.py` and score 0%
+OCR; `XProtect/map`, `InstantlyMoist/Captcha`, `XProtect/code` and `sonar/complex` are the weakest
+OCR-able types; `haq/mapcha/map` scores 0.925 with TTA + masked beam. See the Transformers card
+for the full protocol, training recipe and dataset notes.
 
 Run it in the browser at [titlehhhh.github.io/CaptchaOCR/demo/](https://titlehhhh.github.io/CaptchaOCR/demo/).
 The weights can be regenerated from the Transformers checkpoint with
@@ -275,13 +325,14 @@ pretty_name: CaptchaOCR PP-OCRv6 small (ONNX, browser demo)
 
 # CaptchaOCR PP-OCRv6 small - ONNX
 
-ONNX build of PP-OCRv6 small fine-tuned on the CaptchaOCR dataset (a different training run
-from medium: metadata shows epoch 1, step 1788 for small against epoch 4, step 2440 for medium;
-small was trained in its own runs on 22 train types including the sonar styles),
-for the [browser demo](https://titlehhhh.github.io/CaptchaOCR/demo/) and ONNX Runtime Web.
-It is not a drop-in replacement for medium: median exact 0.6925 against 0.8575 on a separate
-one-stage evaluation of 22 held-out styles (medium is the published `universal_v1` checkpoint),
-and it fails on Cyrillic and stylised fonts. Medium:
+ONNX build of PP-OCRv6 small fine-tuned on the CaptchaOCR dataset, for the
+[browser demo](https://titlehhhh.github.io/CaptchaOCR/demo/) and ONNX Runtime Web.
+This checkpoint is epoch 1, step 1788 (`small_kd_all_v2`), a separate run from the published medium
+(`all24_v1`); small was trained in its own runs on 22 train types including the sonar styles.
+It is not a drop-in replacement for medium and fails on Cyrillic and stylised fonts. Its own
+one-stage evaluation on 22 held-out styles scores median exact 0.6925, micro exact 0.5300 and
+CER 0.0754; medium is evaluated on a different split and protocol, so the figures are not
+directly comparable. Medium:
 [Titlehhhh/captchaocr-ppocrv6-medium](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium).
 Safetensors checkpoint:
 [Titlehhhh/captchaocr-ppocrv6-small](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-small).
