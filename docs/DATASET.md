@@ -31,10 +31,21 @@ print(ds[0]["type_id"], ds[0]["answer"], ds[0]["roi"])
 | `source` | upstream class and method the type was re-implemented from |
 | `tree` | `out` or `out_ru` |
 
-`text` and `answer` differ in 3 word-to-number types, where a solver step converts one into the
-other. Train a recogniser on `text`; evaluate a solver on `answer`.
-`roi` is present in 19 types and 189,984 rows. For the other 80,016 rows there is no answer band, so
-the whole frame is the input.
+`text` is the drawn string and `answer` is what the player types. They differ in the 3
+word-to-number types, where [`../webapp/numberword.py`](../webapp/numberword.py) converts Russian
+number words into digits; on the local label rows it maps every row of those types to `answer`.
+Recognisers train on `text`, and a solver is applied to the OCR output afterwards. In local
+`InstantlyMoist/Captcha/textcaptcha` labels, 2,567 of 10,000 rows also have `answer` equal to the
+reverse of `text`, because the generator's `reverseCfg` option reverses the answer; the published
+inventory reports `rows_text_ne_answer = 0` for this type. That is a discrepancy between the
+published snapshot and the local renders, pending re-check. The recogniser targets `text`, so
+training and recognition are unaffected.
+
+`roi` is present in 19 types and 189,984 rows of the published snapshot. For the other 80,016 rows
+there is no answer band, so the whole frame is the input. Local `haq/mapcha/map` labels currently
+have `roi` on all 10,000 rows, while the published inventory reports 9,984 rows with `roi` and 16
+without; this local drift is also pending re-check and does not change the published inventory
+counts above.
 
 ## Inventory
 
@@ -51,6 +62,11 @@ inventory of the published snapshot. Counts of the published snapshot come from 
 
 Modes label how each type was reconstructed from the upstream plugin. The per-type values are in
 the inventory and on the [gallery page](https://titlehhhh.github.io/CaptchaOCR/#gallery).
+
+The published inventory records `rows_text_ne_answer = 0` for `InstantlyMoist/Captcha/textcaptcha`
+and 16 rows without `roi` for `haq/mapcha/map`; local labels show 2,567 reversed-answer rows and
+10,000 rows with `roi` on those types respectively. Treat the local values as drift pending
+re-check and the inventory as the description of the published parquet snapshot.
 
 ## Fetching the parquet shards
 

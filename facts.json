@@ -74,8 +74,9 @@
     },
     "split": {
       "styles": 18,
-      "seen_styles": 11,
-      "unseen_plugins": 6
+      "trained_styles": 12,
+      "unseen_types": 6,
+      "unseen_plugins": 4
     },
     "weak_styles": [
       {"style": "InstantlyMoist", "exact": 0.24},
@@ -165,10 +166,10 @@
     "model.vocab_classes": {"source": "training report, git history", "note": "recognition head width after --expand-charset"},
     "model.vocab_classes_base": {"source": "training report, git history", "note": "recognition head width before --expand-charset"},
     "model.vocab_extra_letters": {"source": "training report, git history", "note": "lowercase Cyrillic letters added to the head"},
-    "metrics.bands": {"source": "closed evaluation split of 18 styles (11 seen styles with held-out rows, 6 unseen plugins); measurement scripts live in git history", "note": "exact match and CER on cropped answer bands"},
-    "metrics.one_stage": {"source": "one-stage recipe, 22 held-out styles; reports live in git history", "note": "medium against small"},
+    "metrics.bands": {"source": "closed evaluation split of 18 styles (12 trained styles with held-out rows and 6 unseen types from 4 plugins); measurement scripts live in git history", "note": "exact match and CER on cropped answer bands; medium = published universal_v1"},
+    "metrics.one_stage": {"source": "one-stage recipe, 22 held-out styles; reports live in git history", "note": "medium=universal_v1, small=small_kd_all_v2 (epoch 1, step 1788); separate split from the 18-style answer-band evaluation"},
     "metrics.end_to_end": {"source": "end-to-end run over 840 frames of 21 styles; reports live in git history", "note": "frame -> find band -> read"},
-    "metrics.split": {"source": "closed evaluation split, reports live in git history", "note": "shape of the evaluation split"},
+    "metrics.split": {"source": "closed evaluation split, reports live in git history", "note": "18 styles = 12 trained styles with held-out rows + 6 unseen types from 4 plugins"},
     "metrics.weak_styles": {"source": "evaluation report, git history", "note": "weakest styles on the evaluation split"},
     "metrics.strong_styles": {"source": "evaluation report, git history", "note": "strongest styles on the evaluation split"},
     "metrics.small_vs_medium": {"source": "PP-OCRv6 small against medium, git history", "note": "size, speed and accuracy trade-off"},
@@ -340,15 +341,20 @@
       "any_of": ["docs/index.html", "docs/*.md"],
       "note": "styles in the closed evaluation split"
     },
-    "metrics.split.seen_styles": {
+    "metrics.split.trained_styles": {
       "files": {"docs/index.html": "error"},
       "any_of": ["docs/index.html", "docs/*.md"],
-      "note": "seen styles with held-out rows"
+      "note": "trained styles with held-out rows in the closed evaluation split"
+    },
+    "metrics.split.unseen_types": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "unseen types in the closed evaluation split"
     },
     "metrics.split.unseen_plugins": {
       "files": {"docs/index.html": "error"},
       "any_of": ["docs/index.html", "docs/*.md"],
-      "note": "unseen plugins in the evaluation split"
+      "note": "unseen plugins represented by the unseen types"
     },
     "metrics.weak_styles[0].exact": {
       "files": {"docs/index.html": "error"},
@@ -423,7 +429,7 @@
   },
   "known_numbers": {
     "note": "Numbers in the public files that are not facts: ports, versions, dates, render counters, script flags. Add a number here when it is not a fact, otherwise the check reports it as unknown.",
-    "values": ["100", "10000", "21", "3.13", "8765", "8000", "1.2.0", "2026", "12", "17", "2.0", "3.0", "1.0", "400", "60", "8", "5e-6", "1e-5", "16", "0", "2440", "1788", "25", "15", "120000", "150000"]
+    "values": ["100", "10000", "21", "3.13", "8765", "8000", "1.2.0", "2026", "12", "17", "2.0", "3.0", "1.0", "400", "60", "8", "5e-6", "1e-5", "16", "0", "2440", "1788", "25", "15", "120000", "150000", "2567", "9984", "999"]
   },
   "stale": {
     "note": "Strings that used to describe an older snapshot. If one of them shows up in a public file, the file still carries an old number.",

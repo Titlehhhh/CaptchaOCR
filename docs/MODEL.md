@@ -20,7 +20,7 @@ What works:
 
 What does not:
 
-- The 3 word-to-number styles need a separate solver step; OCR alone does not solve them, and they are excluded from recogniser training.
+- The 3 word-to-number styles need a separate solver step; OCR alone does not solve them, and they are excluded from recogniser training. [`../webapp/numberword.py`](../webapp/numberword.py) maps Russian number words to digits and solves 100% of local label rows on those types, but the current medium model scores 0% OCR on them, so the solver alone does not fix them yet.
 - Types without an answer band (`roi`) are read as whole frames and score lowest.
 - The band cropper is the bottleneck of the end-to-end pipeline. On XProtect styles it is worse than reading the whole frame, so the fallback rule matters.
 - PP-OCRv6 small is not a drop-in replacement for medium: it loses 16.5 points of median exact and fails on Cyrillic and stylised fonts.
@@ -28,12 +28,13 @@ What does not:
 
 ## Numbers
 
-Numbers below come from evaluation runs on a closed split of 18 styles: 11 seen styles with
-held-out rows and 6 unseen plugins. The measurement scripts live in git history. No new
-evaluation was run for the [metrics page](https://titlehhhh.github.io/CaptchaOCR/#results) or
-for this page.
+Numbers below come from evaluation runs on a closed split of 18 styles: 12 trained styles with
+held-out rows and 6 unseen types from 4 plugins. The measurement scripts live in git history. No
+new evaluation was run for the [metrics page](https://titlehhhh.github.io/CaptchaOCR/#results) or
+for this page. The 0.8875 and 0.7797 figures belong to this old 18-style split, not to a 27-type
+benchmark; the published medium checkpoint was trained only on 12 styles.
 
-On cropped answer bands:
+On cropped answer bands of that split (published medium checkpoint, `universal_v1`):
 
 | Metric | Value |
 |---|---|
@@ -52,10 +53,32 @@ End to end, "frame, find the answer band, read it", on 840 frames of the same sp
 The cropper is the bottleneck, not the recogniser.
 
 In a separate one-stage evaluation on 22 held-out styles (not the same split as the 0.8875
-band evaluation), PP-OCRv6 medium reaches median exact 0.8575 and PP-OCRv6 small 0.6925. The
-published `finetune_meta.json` metadata shows different runs: medium's best checkpoint is epoch
-4, step 2440 (`universal_v1`), small's is epoch 1, step 1788 (`small_kd_all_v2`). Small is not a
-drop-in replacement for medium.
+band evaluation), the published PP-OCRv6 medium checkpoint (`universal_v1`, best epoch 4, step
+2440) reaches median exact 0.8575 and the published PP-OCRv6 small checkpoint (`small_kd_all_v2`,
+best epoch 1, step 1788) reaches 0.6925. Small comes from its own runs on 22 train types
+(including the sonar styles), with a different recipe from medium. Small is not a drop-in
+replacement for medium.
+
+Dataset note: local `InstantlyMoist/Captcha/textcaptcha` labels have `answer` equal to the
+reverse of `text` on 2,567 of 10,000 rows because the generator's `reverseCfg` reverses the
+answer, while the published inventory reports 0 such rows. Training and evaluation target
+`text`, so recogniser scores are unaffected. Local `haq/mapcha/map` labels carry `roi` on all
+10,000 rows while the published inventory records 16 rows without; see
+[Dataset](DATASET.md#row-fields) for both discrepancies.
+
+## Type-aware decoding and word-to-number solver
+
+Where the captcha type is known, [`../webapp/type_policy.py`](../webapp/type_policy.py) provides
+per-type alphabets and length constraints derived from the labels and generators. Evaluation and
+inference can mask CTC log-probabilities to the type's allowed characters, run prefix beam search
+with those constraints, and average logits over mild TTA views; [`../train/eval_per_type.py`](../train/eval_per_type.py)
+measures baseline, masked greedy, beam and TTA on the same seeded 200-row/type local sample. With
+an unknown type there is no mask, so general image upload and the browser demo keep the plain
+greedy path. For the 3 word-to-number types, [`../webapp/numberword.py`](../webapp/numberword.py)
+implements the Russian number-word spell/parse solver and can post-process OCR text when the type
+is known; it maps 100% of local label rows on those types to `answer`, but the current medium
+model reads those types at 0% OCR, so the next fine-tune should add the 3 types with a length
+curriculum and apply the solver after recognition.
 
 ## Where it fails
 
