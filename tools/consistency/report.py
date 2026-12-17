@@ -23,7 +23,7 @@ def print_report(issues, quiet=False):
     print("captchaocr consistency check")
     print("  facts:     facts.json")
     print("  inventory: dataset/dataset_inventory.json")
-    print("  checked:   README.md, README.ru.md, docs/*.md, docs/index.html, CITATION.cff")
+    print("  checked:   README.md, README.ru.md, docs/*.md, docs/index.html, docs/demo/, CITATION.cff")
     print("")
     if not quiet:
         for issue in errors:

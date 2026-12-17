@@ -106,6 +106,10 @@ def upload(repo_id, onnx_repo, out_path, token):
     from huggingface_hub import HfApi
     from transformers import PPOCRV6SmallRecImageProcessor
 
+    if str(REPO) not in sys.path:
+        sys.path.insert(0, str(REPO))
+    from tools.hf_model_cards import CARDS
+
     api = HfApi(token=token)
     api.create_repo(repo_id=onnx_repo, repo_type="model", private=False, exist_ok=True)
     api.upload_file(path_or_fileobj=str(out_path), path_in_repo="model_fp16.onnx",
@@ -117,6 +121,10 @@ def upload(repo_id, onnx_repo, out_path, token):
                     path_in_repo="character_list.txt",
                     repo_id=onnx_repo, repo_type="model",
                     commit_message="export character list")
+    if onnx_repo in CARDS:
+        api.upload_file(path_or_fileobj=io.BytesIO(CARDS[onnx_repo].encode("utf-8")),
+                        path_in_repo="README.md", repo_id=onnx_repo, repo_type="model",
+                        commit_message="sync model card from the repository")
     info = api.model_info(onnx_repo)
     print("uploaded %s %s" % (onnx_repo, info.sha))
     return info.sha

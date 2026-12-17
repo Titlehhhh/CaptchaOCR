@@ -4,7 +4,7 @@ import { IMG_H, MAX_W, computeBox, prepareTensor } from './preprocess.js';
 import { SAMPLES } from './samples.js';
 import {
   clearResult, dom, finishProgress, renderResult, setBusy, setHasImage,
-  setModelLoaded, setProgress, setStatus, showError, showPreview
+  setLoadButton, setModelLoaded, setProgress, setStatus, showError, showPreview
 } from './ui.js';
 
 const state = {
@@ -19,6 +19,22 @@ const state = {
   modelReady: false,
   busy: false
 };
+
+function idleStatus(model) {
+  const mb = (model.bytes / 1048576).toFixed(1);
+  return `Model is not loaded yet. Press Load model to download it from Hugging Face (${mb} MB).`;
+}
+
+function showModelChoice(model) {
+  dom.modelName.textContent = model.label;
+  dom.modelMeta.textContent = model.meta;
+}
+
+function resetProgress() {
+  dom.progress.classList.remove('is-done');
+  dom.progressFill.style.width = '0%';
+  dom.progress.setAttribute('aria-valuenow', '0');
+}
 
 function populateModels() {
   dom.modelSelect.innerHTML = '';
@@ -134,8 +150,23 @@ function wireEvents() {
     reader.readAsDataURL(f);
   });
   dom.recognize.addEventListener('click', recognize);
-  dom.retry.addEventListener('click', () => initModel(dom.modelSelect.value));
+  dom.loadModel.addEventListener('click', () => initModel(dom.modelSelect.value));
   dom.modelSelect.addEventListener('change', () => initModel(dom.modelSelect.value));
+}
+
+function releaseSession() {
+  if (state.session) {
+    const oldSession = state.session;
+    state.session = null;
+    try {
+      if (oldSession.release) oldSession.release();
+    } catch (e) {
+      // Ignore a session that is already released.
+    }
+  }
+  state.modelReady = false;
+  state.chars = null;
+  dom.recognize.dataset.ready = 'false';
 }
 
 async function initModel(modelId) {
@@ -143,40 +174,47 @@ async function initModel(modelId) {
   const loadId = ++state.modelLoadId;
   state.modelId = model.id;
   dom.modelSelect.value = model.id;
-  dom.retry.hidden = true;
+  showModelChoice(model);
   showError('');
-  dom.modelName.textContent = model.label;
-  dom.modelMeta.textContent = model.meta;
-  dom.progress.classList.remove('is-done');
+  releaseSession();
+  resetProgress();
   setProgress(0, model.bytes);
-  dom.recognize.dataset.ready = 'false';
-  dom.recognize.dataset.hasImage = state.img ? 'true' : 'false';
+  setLoadButton('loading');
   setBusy(true);
   try {
-    const loaded = await loadModel(model.id, setProgress, (stage) => {
-      setStatus(stage === 'character list' ? 'Loading character list…' : 'Downloading model weights…');
+    const loaded = await loadModel(model.id, (loadedBytes, total, fromCache) => {
+      if (loadId !== state.modelLoadId) return;
+      setProgress(loadedBytes, total, fromCache);
+    }, (stage) => {
+      if (loadId !== state.modelLoadId) return;
+      if (stage === 'character list') setStatus('Loading character list…');
+      else if (stage === 'character list cached') setStatus('Character list loaded from cache.');
+      else if (stage === 'weights cached') setStatus('Loading model weights from cache…');
+      else setStatus('Downloading model weights from Hugging Face…');
     });
     if (loadId !== state.modelLoadId) {
       if (loaded.session && loaded.session.release) loaded.session.release();
       return;
     }
-    const oldSession = state.session;
     state.session = loaded.session;
     state.chars = loaded.chars;
     state.modelReady = true;
     state.busy = false;
-    if (oldSession && oldSession !== loaded.session && oldSession.release) oldSession.release();
     dom.progressFill.style.width = '100%';
+    dom.progress.setAttribute('aria-valuenow', '100');
     finishProgress();
+    setLoadButton('ready');
     setModelLoaded(true);
     dom.recognize.dataset.hasImage = state.img ? 'true' : 'false';
     setStatus(state.img ? 'Model ready. Press Recognize.' : 'Model ready. Pick an image or a sample.', true);
   } catch (e) {
     if (loadId !== state.modelLoadId) return;
     state.modelReady = false;
-    dom.retry.hidden = false;
+    state.session = null;
+    dom.recognize.dataset.ready = 'false';
+    setLoadButton('idle');
     showError('Could not load the model: ' + (e && e.message ? e.message : e));
-    setStatus('Model failed to load.');
+    setStatus('Model failed to load. Press Load model to retry.');
     setBusy(false);
   }
 }
@@ -185,11 +223,17 @@ function init() {
   populateModels();
   buildSamples();
   wireEvents();
+  const model = getModel(state.modelId);
+  showModelChoice(model);
+  resetProgress();
+  setLoadButton('idle');
+  dom.recognize.dataset.ready = 'false';
+  dom.recognize.disabled = true;
+  setStatus(idleStatus(model));
   const first = SAMPLES[1];
   loadImageFromUrl(first.src, first.roi)
     .then((x) => selectImage(x.img, x.roi, first.name, dom.samples.querySelector('button:nth-child(2)')))
-    .catch((e) => showError(String(e.message || e)))
-    .finally(() => initModel(state.modelId));
+    .catch((e) => showError(String(e.message || e)));
 }
 
 init();

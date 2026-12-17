@@ -4,7 +4,7 @@ export const dom = {
   status: el('status'),
   progress: el('progress'),
   progressFill: el('progressFill'),
-  retry: el('retry'),
+  loadModel: el('loadModel'),
   modelName: el('modelName'),
   modelMeta: el('modelMeta'),
   modelSelect: el('modelSelect'),
@@ -26,13 +26,27 @@ export function setStatus(text, ready) {
   dom.status.classList.toggle('is-ready', !!ready);
 }
 
-export function setProgress(loaded, total) {
+export function setProgress(loaded, total, fromCache) {
+  if (fromCache) {
+    dom.progressFill.style.width = '100%';
+    dom.progress.setAttribute('aria-valuenow', '100');
+    dom.status.textContent = `Loaded model from cache (${(loaded / 1048576).toFixed(1)} MB)`;
+    return;
+  }
   const pct = total > 0 ? Math.max(0, Math.min(100, Math.round((loaded / total) * 100))) : 0;
   dom.progressFill.style.width = pct + '%';
   dom.progress.setAttribute('aria-valuenow', String(pct));
-  dom.status.textContent = total > 0
-    ? `Downloading model ${pct}% (${(loaded / 1048576).toFixed(1)} of ${(total / 1048576).toFixed(1)} MB)`
-    : `Downloading model ${(loaded / 1048576).toFixed(1)} MB`;
+  if (total > 0) {
+    dom.status.textContent = `Downloading model ${pct}% (${(loaded / 1048576).toFixed(1)} of ${(total / 1048576).toFixed(1)} MB)`;
+  } else {
+    dom.status.textContent = `Downloading model ${(loaded / 1048576).toFixed(1)} MB`;
+  }
+}
+
+export function setLoadButton(state) {
+  dom.loadModel.hidden = state === 'ready';
+  dom.loadModel.disabled = state === 'loading';
+  dom.loadModel.textContent = state === 'loading' ? 'Loading model…' : 'Load model';
 }
 
 export function finishProgress() {
@@ -44,13 +58,11 @@ export function setBusy(busy) {
   const locked = busy || !dom.recognize.dataset.ready || dom.recognize.dataset.hasImage !== 'true';
   dom.recognize.disabled = locked;
   dom.file.disabled = busy;
-  if (dom.modelSelect) dom.modelSelect.disabled = busy;
   Array.from(dom.samples.querySelectorAll('button')).forEach((b) => { b.disabled = busy; });
 }
 
 export function setModelLoaded(loaded) {
   dom.recognize.dataset.ready = loaded ? 'true' : 'false';
-  dom.retry.hidden = true;
   setBusy(false);
 }
 

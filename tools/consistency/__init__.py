@@ -11,9 +11,10 @@ Exit code 0 when everything agrees, 1 when something does not.
 import argparse
 import sys
 
-from .checks import (check_builder_is_clean, check_facts_shape, check_inventory_against_facts,
-                     check_inventory_internally, check_site_stamp, check_spread,
-                     check_stale, check_unknown_facts, check_unknown_numbers, check_watch)
+from .checks import (check_builder_is_clean, check_demo_assets, check_facts_shape,
+                     check_inventory_against_facts, check_inventory_internally,
+                     check_site_stamp, check_spread, check_stale, check_unknown_facts,
+                     check_unknown_numbers, check_watch)
 from .config import FACTS, INVENTORY, load_facts, load_inventory
 from .report import Issue, print_report
 
@@ -56,6 +57,7 @@ def run(argv=None):
     check_stale(facts, issues)
     check_unknown_numbers(facts, issues)
     check_watch(facts, issues)
+    check_demo_assets(facts, issues)
 
     errors, warnings = print_report(issues, quiet=args.quiet)
     if errors or (args.strict and warnings):

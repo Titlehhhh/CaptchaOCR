@@ -12,7 +12,7 @@
 ![end-to-end exact](https://img.shields.io/badge/end-to-end_exact-62%25-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT_%2B_upstream-blue)
 
-A neural network that reads Minecraft captchas, trained on a dataset that reproduces the captchas of real anti-bot plugins. Java generators in `dataset/generator` and `dataset/generator_ru` reproduce the captchas drawn by 13 real plugins and produce 24 types — 240,000 PNG images, each with labels: what the player types and where the answer line is. The [gallery and metrics page](https://titlehhhh.github.io/CaptchaOCR/) shows every published type and how accuracy was measured. A browser demo lives in `docs/demo/`; where it will be published is still being decided.
+A neural network that reads Minecraft captchas, trained on a dataset that reproduces the captchas of real anti-bot plugins. Java generators in `dataset/generator` and `dataset/generator_ru` reproduce the captchas drawn by 13 real plugins and produce 24 types — 240,000 PNG images, each with labels: what the player types and where the answer line is. Try the model in your browser at [titlehhhh.github.io/CaptchaOCR/demo/](https://titlehhhh.github.io/CaptchaOCR/demo/); the [gallery and metrics page](https://titlehhhh.github.io/CaptchaOCR/) shows every published type and how accuracy was measured.
 
 [Installation](#installation) · [Usage](#usage) · [What to download](#what-to-download) · [Results](#results) · [Repository map](#repository-map) · [Where to read more](#where-to-read-more)
 
@@ -57,7 +57,7 @@ snapshot_download("Titlehhhh/captchaocr-dataset", repo_type="dataset", local_dir
 
 - **Dataset** — [Titlehhhh/captchaocr-dataset](https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset): 24 types, 240,000 rows, 13 plugins, 13 parquet shards. Each row is an image, the code the player types, the drawn text and the answer-band box where one exists.
 - **Model** — [Titlehhhh/captchaocr-ppocrv6-medium](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium): PP-OCRv6 medium fine-tuned on those renders, 19.1M parameters, 77 MB checkpoint, 18,762 output classes. Weights are Apache-2.0.
-- **Browser demo** — source in `docs/demo/`: the medium model and a smaller variant run in the tab through ONNX Runtime Web. Not published yet.
+- **Browser demo** — [titlehhhh.github.io/CaptchaOCR/demo/](https://titlehhhh.github.io/CaptchaOCR/demo/): the medium model and a smaller variant run in the tab through ONNX Runtime Web. Press Load model; weights are fetched from Hugging Face and cached in the browser.
 - **Gallery and metrics** — [titlehhhh.github.io/CaptchaOCR/](https://titlehhhh.github.io/CaptchaOCR/): every published type with its answer, region and licence.
 - **Local demo** — `.venv\Scripts\python webapp\app.py`, then <http://127.0.0.1:8765/>. Downloads the checkpoint on first run.
 - **OpenAI-compatible server** — `webapp/openai_server.py --port 8000`, then `POST /v1/chat/completions` with an image; `"background": true` returns a job id. See [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
@@ -88,6 +88,7 @@ On cropped answer bands the medium model scores median exact 0.8875, micro exact
 ## Where to read more
 
 - [Gallery and metrics page](https://titlehhhh.github.io/CaptchaOCR/)
+- [Browser demo](https://titlehhhh.github.io/CaptchaOCR/demo/)
 - [Model, metrics and limits](docs/MODEL.md)
 - [Dataset format and licences](docs/DATASET.md)
 - [Training and publishing](docs/TRAINING.md)

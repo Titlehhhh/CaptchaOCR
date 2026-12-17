@@ -16,10 +16,6 @@ train/*/ckpt/
 *.pt
 *.pth
 *.onnx
-!docs/demo/model_fp16.onnx
-!docs/demo/model_small_kd_all_v2_fp16.onnx
-!docs/demo/model_small_kd_all_v1_fp16.onnx
-!docs/demo/model_small_stage1_v1_fp16.onnx
 
 # The Hugging Face model cache: several GB of downloaded weights, re-downloadable
 .hf-cache/

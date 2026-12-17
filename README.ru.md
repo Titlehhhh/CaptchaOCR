@@ -12,7 +12,7 @@
 ![end-to-end exact](https://img.shields.io/badge/end-to-end_exact-62%25-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT_%2B_upstream-blue)
 
-Нейросеть для распознавания капч Minecraft, обученная на датасете, который повторяет капчи настоящих антибот-плагинов. Java-генераторы в `dataset/generator` и `dataset/generator_ru` повторяют то, что рисуют 13 настоящих плагинов, и выдают 24 типа — 240 000 PNG-картинок, у каждой разметка: что вводит игрок и где строка с кодом. [Витрина с галереей и метриками](https://titlehhhh.github.io/CaptchaOCR/) показывает все опубликованные типы и то, как мерили точность. Демо в браузере лежит в `docs/demo/`; где оно будет опубликовано, ещё решается.
+Нейросеть для распознавания капч Minecraft, обученная на датасете, который повторяет капчи настоящих антибот-плагинов. Java-генераторы в `dataset/generator` и `dataset/generator_ru` повторяют то, что рисуют 13 настоящих плагинов, и выдают 24 типа — 240 000 PNG-картинок, у каждой разметка: что вводит игрок и где строка с кодом. Попробовать модель в браузере можно на [titlehhhh.github.io/CaptchaOCR/demo/](https://titlehhhh.github.io/CaptchaOCR/demo/), а [витрина с галереей и метриками](https://titlehhhh.github.io/CaptchaOCR/) показывает все опубликованные типы и то, как мерили точность.
 
 [Установка](#установка) · [Использование](#использование) · [Что скачать](#что-скачать) · [Результаты](#результаты) · [Карта репозитория](#карта-репозитория) · [Где ещё почитать](#где-ещё-почитать)
 
@@ -57,7 +57,7 @@ snapshot_download("Titlehhhh/captchaocr-dataset", repo_type="dataset", local_dir
 
 - **Датасет** — [Titlehhhh/captchaocr-dataset](https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset): 24 типа, 240 000 строк, 13 плагинов, 13 parquet-шардов. Запись — картинка, код, который вводит игрок, нарисованный текст и координаты полосы с кодом там, где она есть.
 - **Модель** — [Titlehhhh/captchaocr-ppocrv6-medium](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium): PP-OCRv6 medium, дообученный на этих рендерах, 19.1M параметров, чекпоинт 77 МБ, 18 762 выходных классов. Веса под Apache-2.0.
-- **Демо в браузере** — исходники в `docs/demo/`: medium-модель и уменьшенный вариант работают прямо во вкладке через ONNX Runtime Web. Пока не опубликовано.
+- **Демо в браузере** — [titlehhhh.github.io/CaptchaOCR/demo/](https://titlehhhh.github.io/CaptchaOCR/demo/): medium-модель и уменьшенный вариант работают прямо во вкладке через ONNX Runtime Web. Нажмите «Load model»; веса скачиваются с Hugging Face и кешируются в браузере.
 - **Витрина с галереей и метриками** — [titlehhhh.github.io/CaptchaOCR/](https://titlehhhh.github.io/CaptchaOCR/): все опубликованные типы с ответом, областью и лицензией.
 - **Локальное демо** — `.venv\Scripts\python webapp\app.py`, затем <http://127.0.0.1:8765/>. При первом запуске скачивает чекпоинт.
 - **OpenAI-совместимый сервер** — `webapp/openai_server.py --port 8000`, затем `POST /v1/chat/completions` с картинкой; `"background": true` возвращает идентификатор задания. См. [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
@@ -88,6 +88,7 @@ snapshot_download("Titlehhhh/captchaocr-dataset", repo_type="dataset", local_dir
 ## Где ещё почитать
 
 - [Витрина с галереей и метриками](https://titlehhhh.github.io/CaptchaOCR/)
+- [Демо в браузере](https://titlehhhh.github.io/CaptchaOCR/demo/)
 - [Модель, метрики и ограничения](docs/MODEL.md)
 - [Формат датасета и лицензии](docs/DATASET.md)
 - [Обучение и публикация](docs/TRAINING.md)

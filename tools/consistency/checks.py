@@ -2,7 +2,7 @@
 import re
 from pathlib import Path
 
-from .config import (BUILDER, DOC_GLOB, FACTS, PROSE_FILES, REPO, SITE,
+from .config import (BUILDER, DOC_GLOB, FACTS, PROSE_FILES, REPO, SITE, SKIP_DIRS,
                      expand_files, facts_stamp, rel, repo_files)
 from .numbers import known_numbers, line_numbers, render_variants, resolve
 from .report import Issue
@@ -274,6 +274,98 @@ def check_unknown_numbers(facts, issues):
                     issues.append(Issue("WARN", "%s:%d" % (rel(target), number),
                                         "the number %s is not in facts.json; add it "
                                         "there or to known_numbers" % token))
+
+
+PINNED_HF_URL_RE = re.compile(
+    r"^https://huggingface\.co/Titlehhhh/[A-Za-z0-9_.-]+/resolve/[0-9a-f]{40}/[^/]+$")
+
+
+def check_demo_assets(facts, issues):
+    """The browser demo must use pinned Hugging Face weights and existing local assets."""
+    demo = REPO / "docs" / "demo"
+    model_js = demo / "js" / "model.js"
+    if not model_js.is_file():
+        issues.append(Issue("ERROR", "docs/demo/js/model.js", "file is missing"))
+    else:
+        text = model_js.read_text(encoding="utf-8")
+        ids = re.findall(r"\bid\s*:\s*['\"]([^'\"]+)['\"]", text)
+        urls = re.findall(r"(?:url|charsUrl)\s*:\s*['\"]([^'\"]+)['\"]", text)
+        if len(ids) != 2:
+            issues.append(Issue("ERROR", "docs/demo/js/model.js",
+                                "expected exactly 2 models, found %d" % len(ids)))
+        if len(urls) != 4:
+            issues.append(Issue("ERROR", "docs/demo/js/model.js",
+                                "expected 2 weight URLs and 2 character-list URLs, found %d"
+                                % len(urls)))
+        bad = 0
+        for url in urls:
+            if not PINNED_HF_URL_RE.match(url):
+                issues.append(Issue("ERROR", "docs/demo/js/model.js",
+                                    "demo asset URL is not a pinned "
+                                    "https://huggingface.co/Titlehhhh/ URL: %r" % url))
+                bad += 1
+        if urls and not bad:
+            issues.append(Issue("OK", "docs/demo/js/model.js",
+                                "%d demo asset URLs pinned to Hugging Face commits" % len(urls)))
+
+    samples_js = demo / "js" / "samples.js"
+    if not samples_js.is_file():
+        issues.append(Issue("ERROR", "docs/demo/js/samples.js", "file is missing"))
+    else:
+        text = samples_js.read_text(encoding="utf-8")
+        srcs = re.findall(r"\bsrc\s*:\s*['\"]([^'\"]+)['\"]", text)
+        missing = 0
+        for src in srcs:
+            target = (demo / src).resolve()
+            if not target.is_file():
+                issues.append(Issue("ERROR", "docs/demo/js/samples.js",
+                                    "sample image %r does not exist (resolved to %s)"
+                                    % (src, rel(target))))
+                missing += 1
+        if srcs and not missing:
+            issues.append(Issue("OK", "docs/demo/js/samples.js",
+                                "%d sample images exist" % len(srcs)))
+
+    index_html = demo / "index.html"
+    if not index_html.is_file():
+        issues.append(Issue("ERROR", "docs/demo/index.html", "file is missing"))
+    else:
+        text = index_html.read_text(encoding="utf-8")
+        refs = []
+        for tag in re.findall(r"<(?:script|link)\b[^>]*>", text, flags=re.I):
+            match = re.search(r"\b(?:src|href)\s*=\s*['\"]([^'\"]+)['\"]", tag, flags=re.I)
+            if match:
+                refs.append(match.group(1))
+        missing = 0
+        local = 0
+        for ref in refs:
+            low = ref.lower()
+            if low.startswith(("http://", "https://", "//", "data:")):
+                continue
+            local += 1
+            target = (demo / ref).resolve()
+            if not target.is_file():
+                issues.append(Issue("ERROR", "docs/demo/index.html",
+                                    "referenced file %r does not exist" % ref))
+                missing += 1
+        if not missing:
+            issues.append(Issue("OK", "docs/demo/index.html",
+                                "%d local script/style references exist" % local))
+
+    skip = SKIP_DIRS | {"tmp"}
+    onnx = []
+    for path in REPO.rglob("*.onnx"):
+        if not path.is_file():
+            continue
+        if set(path.relative_to(REPO).parts) & skip:
+            continue
+        onnx.append(rel(path))
+    for name in sorted(onnx):
+        issues.append(Issue("ERROR", name,
+                            "ONNX binary left in the repository tree; publish it on "
+                            "Hugging Face and fetch it from the demo instead"))
+    if not onnx:
+        issues.append(Issue("OK", "docs/demo", "no *.onnx binaries in the repository tree"))
 
 
 def check_watch(facts, issues):

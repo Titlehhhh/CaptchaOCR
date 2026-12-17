@@ -25,15 +25,15 @@
     </div>
     <div class="model-head">
       <div>
-        <span class="model-name" id="modelName">PP-OCRv6 medium · fp16 · 36.6 MB</span>
-        <span class="model-meta" id="modelMeta">18,762 classes · loads once</span>
+        <span class="model-name" id="modelName">PP-OCRv6 medium</span>
+        <span class="model-meta" id="modelMeta">18,762 classes - 19.1M params - 36.6 MB</span>
       </div>
-      <button id="retry" type="button" hidden>Retry loading</button>
+      <button id="loadModel" type="button">Load model</button>
     </div>
     <div class="progress" id="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Model loading progress">
       <div class="progress-fill" id="progressFill"></div>
     </div>
-    <p class="status" id="status" role="status" aria-live="polite">Starting model download…</p>
+    <p class="status" id="status" role="status" aria-live="polite">Model is not loaded yet. Press Load model to download it from Hugging Face (36.6 MB).</p>
   </section>
 
   <div class="panel" id="panel">
@@ -62,10 +62,10 @@
     </div>
   </div>
 
-  <p class="note">The recogniser reads one line of text. Dataset samples with a known answer band are cropped to that band. An uploaded image is cropped to its ink bounding box, scaled to 48 px high and padded to 320 px wide. Full frames without a band score lower. This page does not call a captcha-solving service.</p>
+  <p class="note">The recogniser reads one line of text. Dataset samples with a known answer band are cropped to that band. An uploaded image is cropped to its ink bounding box, scaled to 48 px high and padded to 320 px wide. Full frames without a band score lower. Model weights and the character list are not downloaded until you press Load model; they come from Hugging Face and are cached in your browser. This page does not call a captcha-solving service.</p>
 </main>
 <footer>
-  <div class="wrap">Static page, no server. Model weights are fetched from this site and run locally.</div>
+  <div class="wrap">Static page, no server. Model weights and the character list are fetched from Hugging Face when you load a model and run locally.</div>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.min.js"></script>
 <script type="module" src="js/app.js"></script>

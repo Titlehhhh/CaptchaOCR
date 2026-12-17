@@ -66,20 +66,23 @@ each published type.
 
 ## Browser ONNX builds
 
-The browser demo in `docs/demo/` uses fp16 ONNX exports of the recognisers. The local
-`docs/demo/model_fp16.onnx` is published as `model_fp16.onnx` in
-[Titlehhhh/captchaocr-ppocrv6-medium_onnx](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium_onnx)
-together with `character_list.txt`. The local `docs/demo/model_small_kd_all_v2_fp16.onnx` is
-published in the same way in
-[Titlehhhh/captchaocr-ppocrv6-small_onnx](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-small_onnx);
-its safetensors checkpoint is
-[Titlehhhh/captchaocr-ppocrv6-small](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-small).
-The other two local small ONNX variants are not published.
+The browser demo in `docs/demo/` uses fp16 ONNX exports of the recognisers, fetched from Hugging
+Face and cached in the browser. No ONNX weights live in git. The demo has two models:
+
+| Demo model | Hugging Face repository | Source checkpoint |
+|---|---|---|
+| PP-OCRv6 medium | [Titlehhhh/captchaocr-ppocrv6-medium_onnx](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium_onnx) | [Titlehhhh/captchaocr-ppocrv6-medium](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium) |
+| PP-OCRv6 small | [Titlehhhh/captchaocr-ppocrv6-small_onnx](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-small_onnx) | [Titlehhhh/captchaocr-ppocrv6-small](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-small) |
+
+Each `_onnx` repository holds `model_fp16.onnx` and `character_list.txt`; `docs/demo/js/model.js`
+pins their resolve URLs to a commit SHA. The medium ONNX was checked against the existing demo
+export on a random input: the argmax matches and the logits agree closely.
 
 [`../tools/export_demo_onnx.py`](../tools/export_demo_onnx.py) regenerates the ONNX from a published
 safetensors repository, checks it against the transformers model, and with `--upload` writes it to
-the matching `_onnx` repository. It exports raw logits (the transformers head applies softmax, which
-the demo does itself).
+the matching `_onnx` repository together with the repo-owned model card from
+[`../tools/hf_model_cards.py`](../tools/hf_model_cards.py). It exports raw logits (the transformers
+head applies softmax, which the demo does itself).
 
 ## Inference cost
 
