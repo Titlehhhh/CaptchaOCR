@@ -154,24 +154,59 @@ function buildSamples() {
   });
 }
 
+function loadFile(file, label) {
+  if (!file || isBusy()) return;
+  const selectId = ++state.selectId;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    if (selectId !== state.selectId || isBusy()) return;
+    loadImageFromUrl(ev.target.result, null)
+      .then((x) => {
+        if (selectId !== state.selectId || isBusy()) return;
+        selectImage(x.img, null, label || file.name || 'Pasted image', null);
+      })
+      .catch((e) => {
+        if (selectId === state.selectId) showError(String(e.message || e));
+      });
+  };
+  reader.onerror = () => {
+    if (selectId === state.selectId) showError('Could not read the image file.');
+  };
+  reader.readAsDataURL(file);
+}
+
+function pastedImage(data) {
+  if (!data) return null;
+  if (data.items) {
+    for (const item of Array.from(data.items)) {
+      if (item.kind === 'file' && item.type && item.type.startsWith('image/')) {
+        const f = item.getAsFile();
+        if (f) return f;
+      }
+    }
+  }
+  if (data.files) {
+    for (const f of Array.from(data.files)) {
+      if (f.type && f.type.startsWith('image/')) return f;
+    }
+  }
+  return null;
+}
+
 function wireEvents() {
   dom.file.addEventListener('change', () => {
     const f = dom.file.files && dom.file.files[0];
-    if (!f || isBusy()) return;
-    const selectId = ++state.selectId;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      if (selectId !== state.selectId || isBusy()) return;
-      loadImageFromUrl(ev.target.result, null)
-        .then((x) => {
-          if (selectId !== state.selectId || isBusy()) return;
-          selectImage(x.img, null, f.name, null);
-        })
-        .catch((e) => {
-          if (selectId === state.selectId) showError(String(e.message || e));
-        });
-    };
-    reader.readAsDataURL(f);
+    if (!f) return;
+    dom.file.value = '';
+    loadFile(f, f.name);
+  });
+  document.addEventListener('paste', (e) => {
+    const file = pastedImage(e.clipboardData);
+    if (!file) return;
+    e.preventDefault();
+    if (isBusy()) return;
+    dom.file.value = '';
+    loadFile(file, 'Pasted image');
   });
   dom.recognize.addEventListener('click', recognize);
   dom.loadModel.addEventListener('click', () => initModel(dom.modelSelect.value));
