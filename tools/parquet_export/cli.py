@@ -6,8 +6,8 @@ from datetime import date
 from pathlib import Path
 
 from paths import REPO
-from tools.publish_hf.auth import TOKEN_FILE, api_for, resolve_token
-from tools.publish_hf.utils import human_bytes_en as human_bytes, log, warn
+from .auth import TOKEN_FILE, api_for, resolve_token
+from .utils import human_bytes_en as human_bytes, log, warn
 
 from .index import DatasetIndex, Sample, TREES, build_index
 from .shards import plan_shards, shard_name, write_shard

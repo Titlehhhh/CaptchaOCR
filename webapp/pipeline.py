@@ -122,6 +122,9 @@ class App:
         self.ready = threading.Event()
         self.error = None
         self.backend = None
+        self.no_model = bool(getattr(args, "no_model", False))
+        if self.no_model:
+            self.ready.set()
         self.checkpoint, self.kind = resolve_checkpoint(args.checkpoint)
         self.dataset = Dataset(DATA_ROOTS)
         self.demo_types = self.dataset.demo_types(args.demo_types)
@@ -210,6 +213,8 @@ class App:
         if not self.ready.wait(timeout=300):
             raise RuntimeError("the model is still loading")
         if self.backend is None:
+            if self.no_model:
+                raise RuntimeError("no model loaded (started with --no-model)")
             raise RuntimeError(self.error or "no model loaded")
         with self.lock:
             try:
@@ -232,7 +237,8 @@ class App:
     def status(self):
         return {
             "ready": self.backend is not None,
-            "loading": not self.ready.is_set(),
+            "loading": not self.ready.is_set() and not self.no_model,
+            "no_model": self.no_model,
             "error": self.error,
             "backend": self.backend.name if self.backend else None,
             "checkpoint": os.path.relpath(self.checkpoint, ROOT).replace("\\", "/")

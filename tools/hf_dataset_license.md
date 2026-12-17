@@ -23,7 +23,8 @@ license_name: mixed-per-plugin-licences
 ## What the pictures actually are
 
 **Every PNG in this dataset is our own render.** All {N_PNG_FILES} images were produced by this
-project's **own Java generators** — not by a live server, not by a third-party service, and not
+project's **own generators** (the Java generators in the repository plus a Python generator for
+four `limbo-photo-3digit` types) — not by a live server, not by a third-party service, and not
 by copying anybody else's pictures. The renders reproduce the upstream algorithms (font,
 palette, noise, layout, even the upstream defect), but the pixels are a re-render, not a
 screenshot of a real session.
@@ -72,7 +73,7 @@ the same thing, and the dataset card does not claim otherwise.
 ## What this file is, and what it is not
 
 * It **is** the per-plugin licence breakdown of this dataset, computed from `labels.jsonl` by the
-  project's publishing tool (`tools/publish_hf.py`) at upload time — the table is not typed by
+  project's publishing tool (`tools/export_parquet.py`) at upload time — the table is not typed by
   hand and cannot silently disagree with the data.
 * It **is not** a licence grant by the authors of the upstream plugins, and it does not replace
   their terms. Where they granted nothing, this file says so plainly instead of inventing a

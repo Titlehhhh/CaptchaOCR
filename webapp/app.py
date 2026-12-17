@@ -250,6 +250,8 @@ class Handler(BaseHTTPRequestHandler):
         if not app.ready.wait(timeout=0):
             return self._error(503, "model is still loading")
         if app.backend is None:
+            if getattr(app, "no_model", False):
+                return self._error(503, "no model loaded (started with --no-model)")
             return self._error(503, app.error or "no model loaded")
 
         t0 = time.perf_counter()

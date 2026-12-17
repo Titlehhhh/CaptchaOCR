@@ -1,8 +1,9 @@
 import os
 from pathlib import Path
 
-from .constants import EXIT_NO_AUTH
 from .utils import log
+
+EXIT_NO_AUTH = 2
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 

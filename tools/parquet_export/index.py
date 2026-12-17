@@ -2,7 +2,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from tools.publish_hf.utils import warn
+from .utils import warn
 
 TREES = ("out", "out_ru")
 

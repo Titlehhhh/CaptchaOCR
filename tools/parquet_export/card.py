@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from tools.publish_hf.utils import human_bytes_en as human_bytes
+from .utils import human_bytes_en as human_bytes
 from .index import DatasetIndex
 
 REPO_ID = "Titlehhhh/captchaocr-dataset"
@@ -62,7 +62,7 @@ configs:
 
 # CaptchaOCR — Minecraft anti-bot captchas as training data
 
-Minecraft anti-bot captchas, re-rendered by this project's Java 21 generators and packed one image per Parquet row: image, answer, drawn text and answer band.
+Minecraft anti-bot captchas, re-rendered by this project's generators and packed one image per Parquet row: image, answer, drawn text and answer band.
 
 {BADGES}
 
@@ -139,7 +139,7 @@ deterministic (tree, type, `labels.jsonl` order).
 |---|---|---|---:|---:|---:|---|---|
 {TYPE_TABLE}
 
-This snapshot holds {N_TYPES} of the 21 types in the generator tree. `out_ru/LimboFilter/digits` was rendered after the snapshot and is not published here.
+This snapshot holds {N_TYPES} types, matching the local render tree. Four `out_ru/limbo-photo-3digit` types were rendered by a Python generator that is not included in the repository, so the Java generators in the tree cannot rebuild those.
 </details>
 
 ## License
@@ -158,7 +158,7 @@ Each row carries the license of the upstream plugin it came from, so the dataset
 
 ## Provenance
 
-- Every image is a re-render by the Java 21 generators in this repository, not a screenshot and not a copy.
+- Every image is a re-render by this project's generators (the Java generators in the repository plus a Python generator for the four `limbo-photo-3digit` types), not a screenshot and not a copy.
 - {N_FAITHFUL} types are pixel-faithful ports, {N_CLEAN_ROOM} are clean-room reimplementations, {N_RECONSTRUCTED} are reconstructed from reference screenshots.
 - The generators are not seeded: this is one random render ({REGENERATION_DATE}). The labels and the generator code are the reproducible part.
 - The upstream reference screenshots that guided the reconstructions are not published; they are other people's images.

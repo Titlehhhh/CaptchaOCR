@@ -16,6 +16,7 @@ train/*/ckpt/
 *.pt
 *.pth
 *.onnx
+docs/demo/character_list.txt
 
 # The Hugging Face model cache: several GB of downloaded weights, re-downloadable
 .hf-cache/
@@ -24,7 +25,7 @@ train/*/ckpt/
 # Read by DeepSeek Harness at launch; the project copy sits next to the repo.
 .env
 
-# The dataset images live on Hugging Face, not in git: 25 types x 10 000 PNG.
+# The dataset images live on Hugging Face, not in git: 27 types x 10 000 PNG.
 # The git history keeps every revision forever, so the payload does not belong here.
 # The labels and the generators stay tracked.
 dataset/out/**/*.png

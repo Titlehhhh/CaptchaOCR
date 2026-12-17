@@ -178,12 +178,12 @@ def main():
     try:
         ckpt_rel = os.path.relpath(ckpt, root)
         if ckpt_rel.startswith(".."):
-            ckpt_rel = ckpt
+            ckpt_rel = os.path.basename(ckpt)
     except ValueError:
-        ckpt_rel = ckpt
+        ckpt_rel = os.path.basename(ckpt)
     meta = {
         "base_model": args.model,
-        "checkpoint": ckpt_rel,
+        "checkpoint": ckpt_rel.replace("\\", "/"),
         "epoch": ck.get("epoch", ck.get("source_epoch")),
         "step": ck.get("step", ck.get("source_step")),
         "soup_alpha": meta_alpha if meta_alpha is not None else ck.get("alpha"),
@@ -194,7 +194,7 @@ def main():
         "glyph_scale": ck_args.get("glyph_scale", "band"),
         "normalisation": {"mean": list(args.mean), "std": list(args.std)},
         "transformers_class": "PPOCRV6SmallRecForTextRecognition",
-        "exported_by": os.path.relpath(os.path.abspath(__file__), root),
+        "exported_by": os.path.relpath(os.path.abspath(__file__), root).replace("\\", "/"),
     }
     for k in ("recipe", "source_checkpoint", "source_epoch", "source_step",
               "held_out_median_exact"):

@@ -78,9 +78,10 @@ pretrained base.
 python train/export_ppocr_hf.py --ckpt <checkpoint> --out <folder>
 ```
 
-The old publisher `tools/publish_hf.py` is gone. Dataset publishing is
-`tools/export_parquet.py`; the remaining `tools/publish_hf/` package has no entry point. See
-[Development](DEVELOPMENT.md#generated-files) for what each tool writes.
+The old publisher `tools/publish_hf.py` and its `tools/publish_hf/` package are gone. Dataset
+publishing is `tools/export_parquet.py`; its Hub auth and formatting helpers live in
+`tools/parquet_export/`. See [Development](DEVELOPMENT.md#generated-files) for what each tool
+writes.
 
 ## Limits
 

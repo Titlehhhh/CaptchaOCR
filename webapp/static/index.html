@@ -169,6 +169,7 @@ async function loadStatus(){
         ? "preprocessing: " + s.preproc_parity : "";
     if (s.error){ $("err").textContent = "model error: " + s.error; }
     if (s.loading){ $("hint").textContent = "loading the model…"; }
+    else if (s.no_model){ $("hint").textContent = "no model loaded (--no-model)"; }
   }catch(e){ $("err").textContent = "cannot reach the server: " + e; }
 }
 

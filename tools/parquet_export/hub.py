@@ -1,8 +1,8 @@
 import time
 from pathlib import Path
 
-from tools.publish_hf.auth import TOKEN_FILE, api_for, resolve_token
-from tools.publish_hf.utils import human_bytes_en as human, is_remote_folder, log, warn
+from .auth import TOKEN_FILE, api_for, resolve_token
+from .utils import human_bytes_en as human, is_remote_folder, log, warn
 
 from .index import DatasetIndex
 
