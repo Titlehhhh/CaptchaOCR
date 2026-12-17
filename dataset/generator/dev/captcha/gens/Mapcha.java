@@ -91,14 +91,22 @@ public final class Mapcha {
 
         public Map() {
             Random rnd = new Random();
-            captcha = generateCaptcha();
             // onCaptchaFail increments tries once per wrong answer and kicks the player
             // as soon as tries >= TRIES - 1, so a player still playing is on tries 0 or 1.
             triesLeft = TRIES - rnd.nextInt(2);
             // the clock runs from CaptchaPlayer construction down to the kick task
             millisLeft = rnd.nextInt((TIME_LIMIT - 1) * 1000 + 1) + 1000L;
-            img = render(captcha, triesLeft, millisLeft);
-            roi = codeBand(img, captcha);
+            String code;
+            BufferedImage rendered;
+            int[] band;
+            do {
+                code = generateCaptcha();
+                rendered = render(code, triesLeft, millisLeft);
+                band = codeBand(rendered, code);
+            } while (band == null);
+            captcha = code;
+            img = rendered;
+            roi = band;
         }
 
         /**

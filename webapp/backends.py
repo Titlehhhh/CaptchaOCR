@@ -14,7 +14,7 @@ def _latest_glob(pattern):
     return hits[-1] if hits else None
 
 DEFAULT_CHECKPOINT = "train/runs/ppocrv6/universal_v1/best.pt"
-PUBLISHED_REPO = "Titlehhhh/captchaocr-ppocrv6"
+PUBLISHED_REPO = "Titlehhhh/captchaocr-ppocrv6-medium"
 
 def _from_pretrained(model_class, repo):
     try:
@@ -97,23 +97,55 @@ def line_height(img):
         return img.height
     return max(1, int(np.median(runs)))
 
-def ppocr_prepare(img_rgb, roi):
+def content_rows(img):
+    import numpy as np
+
+    a = np.asarray(img.convert("L"), dtype=np.float32)
+    if a.ndim != 2 or a.shape[0] < 3:
+        return 0, img.height - 1
+    busy = a.std(axis=1) > 6.0
+    idx = np.flatnonzero(busy)
+    if idx.size == 0:
+        return 0, img.height - 1
+    return int(idx[0]), int(idx[-1])
+
+
+def ppocr_prepare(img_rgb, roi, norm="paddle", glyph_scale="band", no_roi_mode="frame"):
     import numpy as np
     from PIL import Image
 
-    img = img_rgb
+    img = img_rgb.convert("RGB") if img_rgb.mode != "RGB" else img_rgb
     if roi:
         img = clamp_crop(img, roi)
     else:
-        x, y, w, h = ink_bbox(img)
-        img = img.crop((x, y, x + w, y + h))
-    scale = IMG_HEIGHT / max(1, img.height)
-    w = int(round(img.width * scale))
+        if no_roi_mode == "content":
+            x, y, w, h = ink_bbox(img)
+            img = img.crop((x, y, x + w, y + h))
+        if glyph_scale == "band":
+            glyph_scale = "glyph"
+    if glyph_scale == "glyph":
+        top, bottom = content_rows(img)
+        line = line_height(img)
+        crop = img.crop((0, top, img.width, bottom + 1))
+        scale = IMG_HEIGHT / max(1, line)
+    else:
+        crop = img
+        scale = IMG_HEIGHT / max(1, img.height)
+    w = int(round(crop.width * scale))
     w = max(MIN_WIDTH, min(MAX_WIDTH, w))
-    out = img.resize((w, IMG_HEIGHT), Image.BILINEAR)
+    if not roi:
+        min_w = min(MAX_WIDTH, max(MIN_WIDTH, 96))
+        if w < min_w:
+            w = min_w
+    out = crop.resize((w, IMG_HEIGHT), Image.BILINEAR)
     a = np.asarray(out, dtype=np.float32) / 255.0
     a = a[:, :, ::-1]                      # RGB -> BGR
-    a = (a - 0.5) / 0.5
+    if norm == "imagenet":
+        mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+        std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+        a = (a - mean) / std
+    else:
+        a = (a - 0.5) / 0.5
     canvas = np.zeros((3, IMG_HEIGHT, MAX_WIDTH), dtype=np.float32)
     canvas[:, :, :w] = np.ascontiguousarray(a.transpose(2, 0, 1))
     return canvas, w
@@ -211,14 +243,18 @@ class PPOCRBackend(Backend):
         self.num_classes = len(self.character_list)
 
         self.device = device
+        self.norm = self.args.get("norm", "paddle")
+        self.glyph_scale = self.args.get("glyph_scale", "band")
+        self.no_roi_mode = self.args.get("no_roi_mode", "frame")
         self.info = {
             "repo": self.repo,
             "classes": self.num_classes,
             "blank_index": self.blank,
             "step": self.step,
             "epoch": self.epoch,
-            "norm": self.args.get("norm", "paddle"),
-            "glyph_scale": self.args.get("glyph_scale", "band"),
+            "norm": self.norm,
+            "glyph_scale": self.glyph_scale,
+            "no_roi_mode": self.no_roi_mode,
         }
 
     def decode_indices(self, indices):
@@ -232,7 +268,9 @@ class PPOCRBackend(Backend):
     def predict(self, img_rgb, roi):
         import torch
 
-        canvas, _w = ppocr_prepare(img_rgb, roi)
+        canvas, _w = ppocr_prepare(img_rgb, roi, norm=self.norm,
+                                   glyph_scale=self.glyph_scale,
+                                   no_roi_mode=self.no_roi_mode)
         px = torch.from_numpy(canvas).unsqueeze(0).to(self.device)
         with torch.no_grad():
             with torch.autocast("cuda", dtype=torch.float16,
@@ -251,7 +289,9 @@ class PPOCRBackend(Backend):
             return []
         canvases = []
         for img_rgb, roi in items:
-            canvas, _w = ppocr_prepare(img_rgb, roi)
+            canvas, _w = ppocr_prepare(img_rgb, roi, norm=self.norm,
+                                       glyph_scale=self.glyph_scale,
+                                       no_roi_mode=self.no_roi_mode)
             canvases.append(canvas)
         px = torch.from_numpy(np.stack(canvases)).to(self.device)
         with torch.no_grad():

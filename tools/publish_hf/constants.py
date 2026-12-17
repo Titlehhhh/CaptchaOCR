@@ -20,12 +20,3 @@ EXIT_NO_CONFIRM = 3
 DATA_PREFIX = "data"
 
 INVENTORY_NAME = "dataset_inventory.json"
-
-DATASET_CARD_TEMPLATE = HERE / "hf_dataset_card.md"
-DATASET_LICENSE_TEMPLATE = HERE / "hf_dataset_license.md"
-MODEL_CARD_TEMPLATE = HERE / "hf_model_card.md"
-MODEL_CARD_TEMPLATE_CRNN = HERE / "hf_model_card_crn.md"
-MODEL_CARD_TEMPLATES = {
-    "ppocrv6": MODEL_CARD_TEMPLATE,
-    "crnn": MODEL_CARD_TEMPLATE_CRNN,
-}

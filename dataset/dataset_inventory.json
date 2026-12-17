@@ -1,0 +1,1120 @@
+{
+  "schema": "captha-dataset-inventory/1",
+  "data_dir": "dataset",
+  "layout": "data/<tree>/<...>/<type>/<file>",
+  "totals": {
+    "types": 24,
+    "samples": 240000,
+    "png_files": 240000,
+    "bytes": 2952487492,
+    "plugins": 13,
+    "trees": 2,
+    "types_with_roi": 16,
+    "rows_with_roi": 159984,
+    "rows_without_roi": 80016,
+    "types_text_ne_answer": 3,
+    "alphabet_size": 115,
+    "types_faithful": 6,
+    "types_clean_room": 14,
+    "types_reconstructed": 4,
+    "types_mode_unknown": 0
+  },
+  "alphabet": " 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzЁАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯавдеикмнопрстцчшыья",
+  "trees": [
+    {
+      "tree": "out",
+      "types": 12,
+      "samples": 120000,
+      "png_files": 120000,
+      "bytes": 1307616277
+    },
+    {
+      "tree": "out_ru",
+      "types": 12,
+      "samples": 120000,
+      "png_files": 120000,
+      "bytes": 1644871215
+    }
+  ],
+  "plugins": [
+    {
+      "plugin": "Archy-X/Krypton",
+      "types": [
+        "out/Archy-X/Krypton/map"
+      ],
+      "samples": 10000,
+      "png_files": 10000,
+      "licence": "no licence (all rights reserved)",
+      "mode": "clean-room"
+    },
+    {
+      "plugin": "BotFilter",
+      "types": [
+        "out_ru/BotFilter/map"
+      ],
+      "samples": 10000,
+      "png_files": 10000,
+      "licence": "BSD-2-Clause + запрет на коммерческий хостинг",
+      "mode": "clean-room"
+    },
+    {
+      "plugin": "CaptchaVerifyZ",
+      "types": [
+        "out_ru/CaptchaVerifyZ/map"
+      ],
+      "samples": 10000,
+      "png_files": 10000,
+      "licence": "all rights reserved (Modrinth)",
+      "mode": "clean-room"
+    },
+    {
+      "plugin": "GalleryCaptcha",
+      "types": [
+        "out_ru/GalleryCaptcha/ru-numberword",
+        "out_ru/GalleryCaptcha/ru-numberword-caption",
+        "out_ru/GalleryCaptcha/ru-symbols",
+        "out_ru/GalleryCaptcha/ru-web"
+      ],
+      "samples": 40000,
+      "png_files": 40000,
+      "licence": "не установлена (см. source в labels.jsonl)",
+      "mode": "reconstructed"
+    },
+    {
+      "plugin": "InstantlyMoist/Captcha",
+      "types": [
+        "out/InstantlyMoist/Captcha/textcaptcha"
+      ],
+      "samples": 10000,
+      "png_files": 10000,
+      "licence": "MIT",
+      "mode": "faithful"
+    },
+    {
+      "plugin": "JSH32/Minecaptcha",
+      "types": [
+        "out/JSH32/Minecaptcha/map"
+      ],
+      "samples": 10000,
+      "png_files": 10000,
+      "licence": "MIT",
+      "mode": "faithful"
+    },
+    {
+      "plugin": "LagBug/XProtect",
+      "types": [
+        "out/LagBug/XProtect/code",
+        "out/LagBug/XProtect/map"
+      ],
+      "samples": 20000,
+      "png_files": 20000,
+      "licence": "MIT",
+      "mode": "faithful"
+    },
+    {
+      "plugin": "LimboFilter",
+      "types": [
+        "out_ru/LimboFilter/map",
+        "out_ru/LimboFilter/symbols",
+        "out_ru/limbo-photo-3digit/bold",
+        "out_ru/limbo-photo-3digit/flat",
+        "out_ru/limbo-photo-3digit/shadow-filled",
+        "out_ru/limbo-photo-3digit/shadow-hollow"
+      ],
+      "samples": 60000,
+      "png_files": 60000,
+      "licence": "AGPL-3.0",
+      "mode": "clean-room"
+    },
+    {
+      "plugin": "haq/mapcha",
+      "types": [
+        "out/haq/mapcha/map"
+      ],
+      "samples": 10000,
+      "png_files": 10000,
+      "licence": "MIT",
+      "mode": "faithful"
+    },
+    {
+      "plugin": "irootdev/AnBot",
+      "types": [
+        "out/irootdev/AnBot/captcha"
+      ],
+      "samples": 10000,
+      "png_files": 10000,
+      "licence": "GPL-3.0",
+      "mode": "clean-room"
+    },
+    {
+      "plugin": "jonesdevelopment/sonar",
+      "types": [
+        "out/jonesdevelopment/sonar/complex",
+        "out/jonesdevelopment/sonar/legacy",
+        "out/jonesdevelopment/sonar/standard"
+      ],
+      "samples": 30000,
+      "png_files": 30000,
+      "licence": "GPL-3.0",
+      "mode": "clean-room"
+    },
+    {
+      "plugin": "just-captcha/ProstoCaptcha",
+      "types": [
+        "out/just-captcha/ProstoCaptcha/map"
+      ],
+      "samples": 10000,
+      "png_files": 10000,
+      "licence": "MIT",
+      "mode": "faithful"
+    },
+    {
+      "plugin": "ringoame196-s-mcPlugin/ReproductionCAPTCHA",
+      "types": [
+        "out/ringoame196-s-mcPlugin/ReproductionCAPTCHA/map"
+      ],
+      "samples": 10000,
+      "png_files": 10000,
+      "licence": "no licence file (all rights reserved)",
+      "mode": "clean-room"
+    }
+  ],
+  "types": [
+    {
+      "type_id": "out/Archy-X/Krypton/map",
+      "tree": "out",
+      "plugin": "Archy-X/Krypton",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 4534487,
+      "alphabet": "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+      "alphabet_size": 62,
+      "alphabet_kind": "латиница",
+      "text_length": {
+        "min": 5,
+        "median": 5.0,
+        "max": 5
+      },
+      "answer_length": {
+        "min": 5,
+        "median": 5.0,
+        "max": 5
+      },
+      "rows_with_roi": 10000,
+      "rows_without_roi": 0,
+      "rows_text_ne_answer": 0,
+      "unique_answers": 10000,
+      "unique_texts": 10000,
+      "image_width": {
+        "min": 128,
+        "max": 128
+      },
+      "image_height": {
+        "min": 128,
+        "max": 128
+      },
+      "licence": "no licence (all rights reserved)",
+      "mode": "clean-room",
+      "external_url": false,
+      "source": "com.archyx.krypton.captcha.MapGenerator#generateCode",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out/InstantlyMoist/Captcha/textcaptcha",
+      "tree": "out",
+      "plugin": "InstantlyMoist/Captcha",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 53401274,
+      "alphabet": "abcdefghijklmnopqrstuvwxyz",
+      "alphabet_size": 26,
+      "alphabet_kind": "латиница",
+      "text_length": {
+        "min": 5,
+        "median": 5.0,
+        "max": 5
+      },
+      "answer_length": {
+        "min": 5,
+        "median": 5.0,
+        "max": 5
+      },
+      "rows_with_roi": 0,
+      "rows_without_roi": 10000,
+      "rows_text_ne_answer": 0,
+      "unique_answers": 9994,
+      "unique_texts": 9994,
+      "image_width": {
+        "min": 128,
+        "max": 128
+      },
+      "image_height": {
+        "min": 128,
+        "max": 128
+      },
+      "licence": "MIT",
+      "mode": "faithful",
+      "external_url": false,
+      "source": "me.kyllian.captcha.spigot.captchas.TextCaptcha",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out/JSH32/Minecaptcha/map",
+      "tree": "out",
+      "plugin": "JSH32/Minecaptcha",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 12394248,
+      "alphabet": "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYabcdefghijklmnopqrstuvwxyz",
+      "alphabet_size": 61,
+      "alphabet_kind": "латиница",
+      "text_length": {
+        "min": 4,
+        "median": 4.0,
+        "max": 4
+      },
+      "answer_length": {
+        "min": 4,
+        "median": 4.0,
+        "max": 4
+      },
+      "rows_with_roi": 10000,
+      "rows_without_roi": 0,
+      "rows_text_ne_answer": 0,
+      "unique_answers": 9998,
+      "unique_texts": 9998,
+      "image_width": {
+        "min": 130,
+        "max": 130
+      },
+      "image_height": {
+        "min": 130,
+        "max": 130
+      },
+      "licence": "MIT",
+      "mode": "faithful",
+      "external_url": false,
+      "source": "riku32.captcha.player.CaptchaPlayer#render",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out/LagBug/XProtect/code",
+      "tree": "out",
+      "plugin": "LagBug/XProtect",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 15022873,
+      "alphabet": "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+      "alphabet_size": 62,
+      "alphabet_kind": "латиница",
+      "text_length": {
+        "min": 6,
+        "median": 6.0,
+        "max": 6
+      },
+      "answer_length": {
+        "min": 6,
+        "median": 6.0,
+        "max": 6
+      },
+      "rows_with_roi": 0,
+      "rows_without_roi": 10000,
+      "rows_text_ne_answer": 0,
+      "unique_answers": 10000,
+      "unique_texts": 10000,
+      "image_width": {
+        "min": 130,
+        "max": 130
+      },
+      "image_height": {
+        "min": 130,
+        "max": 130
+      },
+      "licence": "MIT",
+      "mode": "faithful",
+      "external_url": false,
+      "source": "me.lagbug.xprotect.spigot.captchas.Code#execute",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out/LagBug/XProtect/map",
+      "tree": "out",
+      "plugin": "LagBug/XProtect",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 15016394,
+      "alphabet": "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+      "alphabet_size": 62,
+      "alphabet_kind": "латиница",
+      "text_length": {
+        "min": 6,
+        "median": 6.0,
+        "max": 6
+      },
+      "answer_length": {
+        "min": 6,
+        "median": 6.0,
+        "max": 6
+      },
+      "rows_with_roi": 0,
+      "rows_without_roi": 10000,
+      "rows_text_ne_answer": 0,
+      "unique_answers": 10000,
+      "unique_texts": 10000,
+      "image_width": {
+        "min": 130,
+        "max": 130
+      },
+      "image_height": {
+        "min": 130,
+        "max": 130
+      },
+      "licence": "MIT",
+      "mode": "faithful",
+      "external_url": false,
+      "source": "me.lagbug.xprotect.spigot.captchas.Map#generateCaptcha",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out/haq/mapcha/map",
+      "tree": "out",
+      "plugin": "haq/mapcha",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 19663166,
+      "alphabet": "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYabcdefghijklmnopqrstuvwxyz",
+      "alphabet_size": 61,
+      "alphabet_kind": "латиница",
+      "text_length": {
+        "min": 4,
+        "median": 4.0,
+        "max": 4
+      },
+      "answer_length": {
+        "min": 4,
+        "median": 4.0,
+        "max": 4
+      },
+      "rows_with_roi": 9984,
+      "rows_without_roi": 16,
+      "rows_text_ne_answer": 0,
+      "unique_answers": 9995,
+      "unique_texts": 9995,
+      "image_width": {
+        "min": 128,
+        "max": 128
+      },
+      "image_height": {
+        "min": 128,
+        "max": 128
+      },
+      "licence": "MIT",
+      "mode": "faithful",
+      "external_url": false,
+      "source": "dev.affan.mapcha.player.CaptchaPlayer#generateCaptcha",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out/irootdev/AnBot/captcha",
+      "tree": "out",
+      "plugin": "irootdev/AnBot",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 6318743,
+      "alphabet": "0123456789abcdefghijklmnopqrstuvwxyz",
+      "alphabet_size": 36,
+      "alphabet_kind": "латиница",
+      "text_length": {
+        "min": 3,
+        "median": 3.0,
+        "max": 3
+      },
+      "answer_length": {
+        "min": 3,
+        "median": 3.0,
+        "max": 3
+      },
+      "rows_with_roi": 0,
+      "rows_without_roi": 10000,
+      "rows_text_ne_answer": 0,
+      "unique_answers": 5590,
+      "unique_texts": 5590,
+      "image_width": {
+        "min": 128,
+        "max": 128
+      },
+      "image_height": {
+        "min": 128,
+        "max": 128
+      },
+      "licence": "GPL-3.0",
+      "mode": "clean-room",
+      "external_url": false,
+      "source": "iroot.Main#getCaptcha",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out/jonesdevelopment/sonar/complex",
+      "tree": "out",
+      "plugin": "jonesdevelopment/sonar",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 90826223,
+      "alphabet": "abcdefhjkmnoprstuxyz",
+      "alphabet_size": 20,
+      "alphabet_kind": "латиница",
+      "text_length": {
+        "min": 3,
+        "median": 4.0,
+        "max": 4
+      },
+      "answer_length": {
+        "min": 3,
+        "median": 4.0,
+        "max": 4
+      },
+      "rows_with_roi": 0,
+      "rows_without_roi": 10000,
+      "rows_text_ne_answer": 0,
+      "unique_answers": 8677,
+      "unique_texts": 8677,
+      "image_width": {
+        "min": 128,
+        "max": 128
+      },
+      "image_height": {
+        "min": 128,
+        "max": 128
+      },
+      "licence": "GPL-3.0",
+      "mode": "clean-room",
+      "external_url": false,
+      "source": "xyz.jonesdev.sonar.captcha.complex.ComplexCaptchaGenerator#createImage",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out/jonesdevelopment/sonar/legacy",
+      "tree": "out",
+      "plugin": "jonesdevelopment/sonar",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 433143156,
+      "alphabet": "abcdefhjkmnoprstuxyz",
+      "alphabet_size": 20,
+      "alphabet_kind": "латиница",
+      "text_length": {
+        "min": 3,
+        "median": 4.0,
+        "max": 4
+      },
+      "answer_length": {
+        "min": 3,
+        "median": 4.0,
+        "max": 4
+      },
+      "rows_with_roi": 0,
+      "rows_without_roi": 10000,
+      "rows_text_ne_answer": 0,
+      "unique_answers": 8623,
+      "unique_texts": 8623,
+      "image_width": {
+        "min": 128,
+        "max": 128
+      },
+      "image_height": {
+        "min": 128,
+        "max": 128
+      },
+      "licence": "GPL-3.0",
+      "mode": "clean-room",
+      "external_url": false,
+      "source": "xyz.jonesdev.sonar.captcha.legacy.LegacyCaptchaGenerator#createImage",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out/jonesdevelopment/sonar/standard",
+      "tree": "out",
+      "plugin": "jonesdevelopment/sonar",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 440576977,
+      "alphabet": "abcdefhjkmnoprstuxyz",
+      "alphabet_size": 20,
+      "alphabet_kind": "латиница",
+      "text_length": {
+        "min": 3,
+        "median": 3.0,
+        "max": 4
+      },
+      "answer_length": {
+        "min": 3,
+        "median": 3.0,
+        "max": 4
+      },
+      "rows_with_roi": 0,
+      "rows_without_roi": 10000,
+      "rows_text_ne_answer": 0,
+      "unique_answers": 8612,
+      "unique_texts": 8612,
+      "image_width": {
+        "min": 128,
+        "max": 128
+      },
+      "image_height": {
+        "min": 128,
+        "max": 128
+      },
+      "licence": "GPL-3.0",
+      "mode": "clean-room",
+      "external_url": false,
+      "source": "xyz.jonesdev.sonar.captcha.StandardCaptchaGenerator#createImage",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out/just-captcha/ProstoCaptcha/map",
+      "tree": "out",
+      "plugin": "just-captcha/ProstoCaptcha",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 201201946,
+      "alphabet": "23456789ABCDEFGHIJKLMNPQRSTUVWXYZabcdefghijklmnpqrstuvwxyz",
+      "alphabet_size": 58,
+      "alphabet_kind": "латиница",
+      "text_length": {
+        "min": 6,
+        "median": 6.0,
+        "max": 6
+      },
+      "answer_length": {
+        "min": 6,
+        "median": 6.0,
+        "max": 6
+      },
+      "rows_with_roi": 10000,
+      "rows_without_roi": 0,
+      "rows_text_ne_answer": 0,
+      "unique_answers": 10000,
+      "unique_texts": 10000,
+      "image_width": {
+        "min": 128,
+        "max": 128
+      },
+      "image_height": {
+        "min": 128,
+        "max": 128
+      },
+      "licence": "MIT",
+      "mode": "faithful",
+      "external_url": false,
+      "source": "me.prostoac.captcha.CaptchaSessionHandler#renderCaptchaImage",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out/ringoame196-s-mcPlugin/ReproductionCAPTCHA/map",
+      "tree": "out",
+      "plugin": "ringoame196-s-mcPlugin/ReproductionCAPTCHA",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 15516790,
+      "alphabet": "0123456789ABCDEF",
+      "alphabet_size": 16,
+      "alphabet_kind": "латиница",
+      "text_length": {
+        "min": 5,
+        "median": 5.0,
+        "max": 5
+      },
+      "answer_length": {
+        "min": 5,
+        "median": 5.0,
+        "max": 5
+      },
+      "rows_with_roi": 10000,
+      "rows_without_roi": 0,
+      "rows_text_ne_answer": 0,
+      "unique_answers": 9950,
+      "unique_texts": 9950,
+      "image_width": {
+        "min": 128,
+        "max": 128
+      },
+      "image_height": {
+        "min": 128,
+        "max": 128
+      },
+      "licence": "no licence file (all rights reserved)",
+      "mode": "clean-room",
+      "external_url": false,
+      "source": "AuthMapManager#makeAuthImage",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out_ru/BotFilter/map",
+      "tree": "out_ru",
+      "plugin": "BotFilter",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 45605357,
+      "alphabet": "0123456789",
+      "alphabet_size": 10,
+      "alphabet_kind": "цифры",
+      "text_length": {
+        "min": 4,
+        "median": 5.0,
+        "max": 5
+      },
+      "answer_length": {
+        "min": 4,
+        "median": 5.0,
+        "max": 5
+      },
+      "rows_with_roi": 0,
+      "rows_without_roi": 10000,
+      "rows_text_ne_answer": 0,
+      "unique_answers": 8744,
+      "unique_texts": 8744,
+      "image_width": {
+        "min": 128,
+        "max": 128
+      },
+      "image_height": {
+        "min": 128,
+        "max": 128
+      },
+      "licence": "BSD-2-Clause + запрет на коммерческий хостинг",
+      "mode": "clean-room",
+      "external_url": false,
+      "source": "ru.leymooo.botfilter.captcha.generator.CaptchaPainter#draw",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out_ru/CaptchaVerifyZ/map",
+      "tree": "out_ru",
+      "plugin": "CaptchaVerifyZ",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 12628774,
+      "alphabet": "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+      "alphabet_size": 36,
+      "alphabet_kind": "латиница",
+      "text_length": {
+        "min": 5,
+        "median": 5.0,
+        "max": 5
+      },
+      "answer_length": {
+        "min": 5,
+        "median": 5.0,
+        "max": 5
+      },
+      "rows_with_roi": 10000,
+      "rows_without_roi": 0,
+      "rows_text_ne_answer": 0,
+      "unique_answers": 10000,
+      "unique_texts": 10000,
+      "image_width": {
+        "min": 128,
+        "max": 128
+      },
+      "image_height": {
+        "min": 128,
+        "max": 128
+      },
+      "licence": "all rights reserved (Modrinth)",
+      "mode": "clean-room",
+      "external_url": false,
+      "source": "com.Mateitaa1.CaptchaVerifyZ$CaptchaMapRenderer#render",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out_ru/GalleryCaptcha/ru-numberword",
+      "tree": "out_ru",
+      "plugin": "GalleryCaptcha",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 184416637,
+      "alphabet": " авдеикмнопрстцчшыья",
+      "alphabet_size": 20,
+      "alphabet_kind": "кириллица+пробел",
+      "text_length": {
+        "min": 3,
+        "median": 21.0,
+        "max": 28
+      },
+      "answer_length": {
+        "min": 3,
+        "median": 3.0,
+        "max": 3
+      },
+      "rows_with_roi": 10000,
+      "rows_without_roi": 0,
+      "rows_text_ne_answer": 10000,
+      "unique_answers": 900,
+      "unique_texts": 900,
+      "image_width": {
+        "min": 250,
+        "max": 250
+      },
+      "image_height": {
+        "min": 150,
+        "max": 150
+      },
+      "licence": "не установлена (см. source в labels.jsonl)",
+      "mode": "reconstructed",
+      "external_url": false,
+      "source": "GalleryCaptcha/ru-numberword: clean-room reconstruction of a gallery-style captcha family, measured from reference screenshots; no vendor assets redistributed; renderer: net.elytrium.limbofilter.captcha.painter.CaptchaPainter#drawCaptcha; net.elytrium.limbofilter.captcha.CaptchaGenerator#randomAnswer; net.elytrium.limbofilter.captcha.CaptchaGenerator#spellNumber",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out_ru/GalleryCaptcha/ru-numberword-caption",
+      "tree": "out_ru",
+      "plugin": "GalleryCaptcha",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 204346827,
+      "alphabet": " авдеикмнопрстцчшыья",
+      "alphabet_size": 20,
+      "alphabet_kind": "кириллица+пробел",
+      "text_length": {
+        "min": 3,
+        "median": 21.0,
+        "max": 28
+      },
+      "answer_length": {
+        "min": 3,
+        "median": 3.0,
+        "max": 3
+      },
+      "rows_with_roi": 10000,
+      "rows_without_roi": 0,
+      "rows_text_ne_answer": 10000,
+      "unique_answers": 900,
+      "unique_texts": 900,
+      "image_width": {
+        "min": 250,
+        "max": 250
+      },
+      "image_height": {
+        "min": 150,
+        "max": 150
+      },
+      "licence": "не установлена (см. source в labels.jsonl)",
+      "mode": "reconstructed",
+      "external_url": false,
+      "source": "GalleryCaptcha/ru-numberword: clean-room reconstruction of a gallery-style captcha family, measured from reference screenshots; no vendor assets redistributed; renderer: net.elytrium.limbofilter.captcha.painter.CaptchaPainter#drawCaptcha; net.elytrium.limbofilter.captcha.CaptchaGenerator#randomAnswer; net.elytrium.limbofilter.captcha.CaptchaGenerator#spellNumber",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out_ru/GalleryCaptcha/ru-symbols",
+      "tree": "out_ru",
+      "plugin": "GalleryCaptcha",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 196155662,
+      "alphabet": "0123456789ЁАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ",
+      "alphabet_size": 43,
+      "alphabet_kind": "кириллица",
+      "text_length": {
+        "min": 3,
+        "median": 3.0,
+        "max": 3
+      },
+      "answer_length": {
+        "min": 3,
+        "median": 3.0,
+        "max": 3
+      },
+      "rows_with_roi": 10000,
+      "rows_without_roi": 0,
+      "rows_text_ne_answer": 0,
+      "unique_answers": 9352,
+      "unique_texts": 9352,
+      "image_width": {
+        "min": 250,
+        "max": 250
+      },
+      "image_height": {
+        "min": 150,
+        "max": 150
+      },
+      "licence": "не установлена (см. source в labels.jsonl)",
+      "mode": "reconstructed",
+      "external_url": false,
+      "source": "GalleryCaptcha/ru-symbols: clean-room reconstruction of a gallery-style captcha family, measured from reference screenshots; no vendor assets redistributed; renderer: net.elytrium.limbofilter.captcha.painter.CaptchaPainter#drawCaptcha; net.elytrium.limbofilter.captcha.CaptchaGenerator#randomAnswer",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out_ru/GalleryCaptcha/ru-web",
+      "tree": "out_ru",
+      "plugin": "GalleryCaptcha",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 40603606,
+      "alphabet": "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz",
+      "alphabet_size": 62,
+      "alphabet_kind": "латиница",
+      "text_length": {
+        "min": 5,
+        "median": 5.0,
+        "max": 5
+      },
+      "answer_length": {
+        "min": 5,
+        "median": 5.0,
+        "max": 5
+      },
+      "rows_with_roi": 10000,
+      "rows_without_roi": 0,
+      "rows_text_ne_answer": 0,
+      "unique_answers": 10000,
+      "unique_texts": 10000,
+      "image_width": {
+        "min": 150,
+        "max": 150
+      },
+      "image_height": {
+        "min": 90,
+        "max": 90
+      },
+      "licence": "не установлена (см. source в labels.jsonl)",
+      "mode": "reconstructed",
+      "external_url": false,
+      "source": "GalleryCaptcha/ru-web: clean-room reconstruction of the generic web-captcha family, measured from reference screenshots; no vendor assets redistributed",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out_ru/LimboFilter/map",
+      "tree": "out_ru",
+      "plugin": "LimboFilter",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 32258518,
+      "alphabet": " авдеикмнопрстцчшыья",
+      "alphabet_size": 20,
+      "alphabet_kind": "кириллица+пробел",
+      "text_length": {
+        "min": 3,
+        "median": 21.0,
+        "max": 28
+      },
+      "answer_length": {
+        "min": 3,
+        "median": 3.0,
+        "max": 3
+      },
+      "rows_with_roi": 10000,
+      "rows_without_roi": 0,
+      "rows_text_ne_answer": 10000,
+      "unique_answers": 900,
+      "unique_texts": 900,
+      "image_width": {
+        "min": 128,
+        "max": 128
+      },
+      "image_height": {
+        "min": 128,
+        "max": 128
+      },
+      "licence": "AGPL-3.0",
+      "mode": "clean-room",
+      "external_url": false,
+      "source": "net.elytrium.limbofilter.captcha.painter.CaptchaPainter#drawCaptcha; net.elytrium.limbofilter.captcha.CaptchaGenerator#randomAnswer; net.elytrium.limbofilter.captcha.CaptchaGenerator#spellNumber",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out_ru/LimboFilter/symbols",
+      "tree": "out_ru",
+      "plugin": "LimboFilter",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 32104416,
+      "alphabet": "0123456789ЁАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ",
+      "alphabet_size": 43,
+      "alphabet_kind": "кириллица",
+      "text_length": {
+        "min": 3,
+        "median": 3.0,
+        "max": 3
+      },
+      "answer_length": {
+        "min": 3,
+        "median": 3.0,
+        "max": 3
+      },
+      "rows_with_roi": 10000,
+      "rows_without_roi": 0,
+      "rows_text_ne_answer": 0,
+      "unique_answers": 9420,
+      "unique_texts": 9420,
+      "image_width": {
+        "min": 128,
+        "max": 128
+      },
+      "image_height": {
+        "min": 128,
+        "max": 128
+      },
+      "licence": "AGPL-3.0",
+      "mode": "clean-room",
+      "external_url": false,
+      "source": "net.elytrium.limbofilter.captcha.painter.CaptchaPainter#drawCaptcha; net.elytrium.limbofilter.captcha.CaptchaGenerator#randomAnswer",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out_ru/limbo-photo-3digit/bold",
+      "tree": "out_ru",
+      "plugin": "LimboFilter",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 215967148,
+      "alphabet": "0123456789",
+      "alphabet_size": 10,
+      "alphabet_kind": "цифры",
+      "text_length": {
+        "min": 3,
+        "median": 3.0,
+        "max": 3
+      },
+      "answer_length": {
+        "min": 3,
+        "median": 3.0,
+        "max": 3
+      },
+      "rows_with_roi": 10000,
+      "rows_without_roi": 0,
+      "rows_text_ne_answer": 0,
+      "unique_answers": 1000,
+      "unique_texts": 1000,
+      "image_width": {
+        "min": 128,
+        "max": 128
+      },
+      "image_height": {
+        "min": 128,
+        "max": 128
+      },
+      "licence": "AGPL-3.0",
+      "mode": "clean-room",
+      "external_url": false,
+      "source": "net.elytrium.limbofilter.captcha.painter.CaptchaPainter#drawCaptcha; limbo-photo-3digit/limbo_photo_gen.py",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out_ru/limbo-photo-3digit/flat",
+      "tree": "out_ru",
+      "plugin": "LimboFilter",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 233299297,
+      "alphabet": "0123456789",
+      "alphabet_size": 10,
+      "alphabet_kind": "цифры",
+      "text_length": {
+        "min": 3,
+        "median": 3.0,
+        "max": 3
+      },
+      "answer_length": {
+        "min": 3,
+        "median": 3.0,
+        "max": 3
+      },
+      "rows_with_roi": 10000,
+      "rows_without_roi": 0,
+      "rows_text_ne_answer": 0,
+      "unique_answers": 1000,
+      "unique_texts": 1000,
+      "image_width": {
+        "min": 128,
+        "max": 128
+      },
+      "image_height": {
+        "min": 128,
+        "max": 128
+      },
+      "licence": "AGPL-3.0",
+      "mode": "clean-room",
+      "external_url": false,
+      "source": "net.elytrium.limbofilter.captcha.painter.CaptchaPainter#drawCaptcha; limbo-photo-3digit/limbo_photo_gen.py",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out_ru/limbo-photo-3digit/shadow-filled",
+      "tree": "out_ru",
+      "plugin": "LimboFilter",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 215527941,
+      "alphabet": "0123456789",
+      "alphabet_size": 10,
+      "alphabet_kind": "цифры",
+      "text_length": {
+        "min": 3,
+        "median": 3.0,
+        "max": 3
+      },
+      "answer_length": {
+        "min": 3,
+        "median": 3.0,
+        "max": 3
+      },
+      "rows_with_roi": 10000,
+      "rows_without_roi": 0,
+      "rows_text_ne_answer": 0,
+      "unique_answers": 1000,
+      "unique_texts": 1000,
+      "image_width": {
+        "min": 128,
+        "max": 128
+      },
+      "image_height": {
+        "min": 128,
+        "max": 128
+      },
+      "licence": "AGPL-3.0",
+      "mode": "clean-room",
+      "external_url": false,
+      "source": "net.elytrium.limbofilter.captcha.painter.CaptchaPainter#drawCaptcha; limbo-photo-3digit/limbo_photo_gen.py",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out_ru/limbo-photo-3digit/shadow-hollow",
+      "tree": "out_ru",
+      "plugin": "LimboFilter",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 231957032,
+      "alphabet": "0123456789",
+      "alphabet_size": 10,
+      "alphabet_kind": "цифры",
+      "text_length": {
+        "min": 3,
+        "median": 3.0,
+        "max": 3
+      },
+      "answer_length": {
+        "min": 3,
+        "median": 3.0,
+        "max": 3
+      },
+      "rows_with_roi": 10000,
+      "rows_without_roi": 0,
+      "rows_text_ne_answer": 0,
+      "unique_answers": 1000,
+      "unique_texts": 1000,
+      "image_width": {
+        "min": 128,
+        "max": 128
+      },
+      "image_height": {
+        "min": 128,
+        "max": 128
+      },
+      "licence": "AGPL-3.0",
+      "mode": "clean-room",
+      "external_url": false,
+      "source": "net.elytrium.limbofilter.captcha.painter.CaptchaPainter#drawCaptcha; limbo-photo-3digit/limbo_photo_gen.py",
+      "source_variants": 1
+    }
+  ]
+}

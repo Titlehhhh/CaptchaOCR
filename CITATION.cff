@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use this dataset, the recogniser or the generators, cite them as below."
+title: "CaptchaOCR: a labelled dataset of Minecraft anti-bot captchas and a PP-OCRv6 recogniser"
+type: software
+license: MIT
+date-released: 2026-12-17
+authors:
+  - name: "CaptchaOCR contributors"
+keywords:
+  - captcha
+  - ocr
+  - minecraft
+  - synthetic dataset
+  - pp-ocrv6
+identifiers:
+  - type: url
+    value: "https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset"
+    description: "Published dataset (240,000 rows, 24 types, 13 parquet shards)"
+  - type: url
+    value: "https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium"
+    description: "Fine-tuned PP-OCRv6 recogniser (Apache-2.0)"
+  - type: url
+    value: "https://github.com/Titlehhhh/CaptchaOCR"
+    description: "Generators, training code and web demo"
+preferred-citation:
+  type: dataset
+  title: "CaptchaOCR dataset: labelled Minecraft anti-bot captchas"
+  authors:
+    - name: "CaptchaOCR contributors"
+  year: 2026
+  publisher:
+    name: "Hugging Face"
+  url: "https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset"

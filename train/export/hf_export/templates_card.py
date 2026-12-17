@@ -36,7 +36,7 @@ wrong string.
 
 ## Limitations - read this before using it
 
-* **The recogniser only reads the text band.** 29 of the 46 dataset types are *scenes*:
+* **The recogniser only reads the text band.** Many dataset types are *scenes*:
   a Minecraft chat log, an inventory window, an anvil dialog, in which the answer is one
   line among several. The model is given the band, never the frame. Feed it a whole
   scene and it will read the wrong line.

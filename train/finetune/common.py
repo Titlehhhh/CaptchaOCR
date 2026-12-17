@@ -14,7 +14,6 @@ DEFAULT_VAL_TYPES = [
     "out/jonesdevelopment/sonar/complex",
     "out_ru/BotFilter/map",
     "out_ru/CaptchaVerifyZ/map",
-    "out/laforetbrut/are-you-sure/code",
     "out/JSH32/Minecaptcha/map",
 ]
 

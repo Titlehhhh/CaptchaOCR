@@ -134,13 +134,22 @@ def decode_image_url(url):
     if url.startswith("data:"):
         header, _, payload = url.partition(",")
         if ";base64" in header:
+            if len(payload) > (MAX_IMAGE_BYTES * 4 // 3 + 16):
+                raise ValueError("image is larger than 20 MiB")
             raw = base64.b64decode(payload, validate=False)
         else:
+            if len(payload) > MAX_IMAGE_BYTES * 3:
+                raise ValueError("image is larger than 20 MiB")
             raw = urllib.parse.unquote_to_bytes(payload)
     elif url.startswith("http://") or url.startswith("https://"):
+        parsed = urllib.parse.urlparse(url)
+        if parsed.hostname not in ("localhost", "127.0.0.1", "::1"):
+            raise ValueError("remote image URLs are only allowed for localhost")
         with urllib.request.urlopen(url, timeout=30) as response:
             raw = response.read(MAX_IMAGE_BYTES + 1)
     else:
+        if len(url) > (MAX_IMAGE_BYTES * 4 // 3 + 16):
+            raise ValueError("image is larger than 20 MiB")
         raw = base64.b64decode(url, validate=False)
     if len(raw) > MAX_IMAGE_BYTES:
         raise ValueError("image is larger than 20 MiB")

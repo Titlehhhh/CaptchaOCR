@@ -1,0 +1,458 @@
+{
+  "schema": "captchaocr-facts/1",
+  "updated": "2026-12-17",
+  "purpose": "Single source of truth for every number and link that README.md, README.ru.md, docs/*.md, docs/index.html and CITATION.cff repeat. Nothing outside this file may hardcode a published number.",
+  "how_to_update": [
+    "1. Change the value here, once.",
+    "2. python tools/build_site.py          -> regenerates docs/index.html, docs/thumbs/, docs/og.png from this file",
+    "3. python tools/check_consistency.py   -> compares the published files with this file; the report names file and line",
+    "4. Fix every file the check reports. The site is never edited by hand."
+  ],
+  "dataset": {
+    "published": {
+      "types": 24,
+      "rows": 240000,
+      "parquet_shards": 13,
+      "plugins": 13,
+      "trees": 2,
+      "types_with_roi": 16,
+      "rows_with_roi": 159984,
+      "rows_without_roi": 80016,
+      "types_text_ne_answer": 3,
+      "alphabet_size": 115,
+      "modes": {
+        "faithful": 6,
+        "clean_room": 14,
+        "reconstructed": 4
+      }
+    },
+    "local": {
+      "types_on_disk": 27,
+      "extra_type_index": 25,
+      "extra_type_id": "out_ru/LimboFilter/digits",
+      "extra_types": [
+        "out_ru/LimboFilter/digits",
+        "out_ru/LimboFilter/background1",
+        "out_ru/LimboFilter/background2"
+      ]
+    },
+    "generators": {
+      "types": 46
+    }
+  },
+  "model": {
+    "family": "PP-OCRv6",
+    "variant": "medium",
+    "base": "PaddlePaddle/PP-OCRv6_medium_rec_safetensors",
+    "params_millions": 19.1,
+    "size_mb": 77,
+    "vocab_classes": 18762,
+    "vocab_classes_base": 18710,
+    "vocab_extra_letters": 14,
+    "weights_licence": "Apache-2.0",
+    "code_licence": "MIT"
+  },
+  "metrics": {
+    "bands": {
+      "median_exact": 0.8875,
+      "micro_exact": 0.7797,
+      "cer": 0.0344
+    },
+    "one_stage": {
+      "styles": 22,
+      "medium": {
+        "median_exact": 0.8575,
+        "micro_exact": 0.6434,
+        "cer": 0.0279
+      },
+      "small": {
+        "median_exact": 0.6925,
+        "micro_exact": 0.53,
+        "cer": 0.0754
+      }
+    },
+    "end_to_end": {
+      "frames": 840,
+      "styles": 21,
+      "ground_truth_band": 66.79,
+      "auto_cropper": 62.26,
+      "whole_frame": 43.57
+    },
+    "split": {
+      "styles": 18,
+      "seen_styles": 11,
+      "unseen_plugins": 6
+    },
+    "weak_styles": [
+      {"style": "InstantlyMoist", "exact": 0.24},
+      {"style": "XProtect/map", "exact": 0.27},
+      {"style": "XProtect/code", "exact": 0.36},
+      {"style": "sonar/standard", "exact": 0.571}
+    ],
+    "strong_styles": [
+      {"style": "Krypton/map", "exact": 1.0},
+      {"style": "ReproductionCAPTCHA", "exact": 1.0},
+      {"style": "AnBot", "exact": 0.995},
+      {"style": "CaptchaVerifyZ", "exact": 0.978}
+    ],
+    "small_vs_medium": {
+      "size_ratio": 3.6,
+      "speed_ratio": 1.4,
+      "median_exact_loss": 16.5
+    },
+    "real_screenshots": {
+      "read": 6,
+      "total": 6
+    }
+  },
+  "training": {
+    "styles": 12,
+    "rows_per_style": 1500,
+    "holdout_per_style": 200,
+    "epochs": 5,
+    "batch_size": 32,
+    "learning_rate": "8e-6",
+    "best_epoch": 4,
+    "cropper_max_candidates": 32
+  },
+  "inference": {
+    "gpu": "GTX 1080 Ti",
+    "batch1": {
+      "latency_ms": 43.0,
+      "vram_mb": 127
+    },
+    "batch32": {
+      "latency_ms": 2.28,
+      "vram_mb": 355
+    },
+    "small_batch32": {
+      "latency_ms": 1.61,
+      "vram_mb": 275
+    }
+  },
+  "links": {
+    "hf_dataset": "https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset",
+    "hf_model": "https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium",
+    "github": "https://github.com/Titlehhhh/CaptchaOCR",
+    "site": "https://titlehhhh.github.io/CaptchaOCR/"
+  },
+  "inventory_map": {
+    "dataset.published.types": "totals.types",
+    "dataset.published.rows": "totals.samples",
+    "dataset.published.plugins": "totals.plugins",
+    "dataset.published.trees": "totals.trees",
+    "dataset.published.types_with_roi": "totals.types_with_roi",
+    "dataset.published.rows_with_roi": "totals.rows_with_roi",
+    "dataset.published.rows_without_roi": "totals.rows_without_roi",
+    "dataset.published.types_text_ne_answer": "totals.types_text_ne_answer",
+    "dataset.published.alphabet_size": "totals.alphabet_size",
+    "dataset.published.modes.faithful": "totals.types_faithful",
+    "dataset.published.modes.clean_room": "totals.types_clean_room",
+    "dataset.published.modes.reconstructed": "totals.types_reconstructed"
+  },
+  "provenance": {
+    "dataset.published.types": {"source": "dataset/dataset_inventory.json#totals.types", "note": "published parquet snapshot"},
+    "dataset.published.rows": {"source": "dataset/dataset_inventory.json#totals.samples", "note": "published parquet snapshot"},
+    "dataset.published.parquet_shards": {"source": "tools/fetch_dataset.py, the data/ folder on Hugging Face", "note": "13 parquet shards on Hugging Face"},
+    "dataset.published.plugins": {"source": "dataset/dataset_inventory.json#totals.plugins", "note": "upstream anti-bot plugins reproduced"},
+    "dataset.published.types_with_roi": {"source": "dataset/dataset_inventory.json#totals.types_with_roi", "note": "types that carry an answer-band roi"},
+    "dataset.published.rows_with_roi": {"source": "dataset/dataset_inventory.json#totals.rows_with_roi", "note": "rows that carry an answer-band roi"},
+    "dataset.published.types_text_ne_answer": {"source": "dataset/dataset_inventory.json#totals.types_text_ne_answer", "note": "word-to-number styles where text != answer"},
+    "dataset.published.alphabet_size": {"source": "dataset/dataset_inventory.json#totals.alphabet_size", "note": "distinct characters over the whole snapshot"},
+    "dataset.published.modes": {"source": "dataset/dataset_inventory.json#totals.types_*", "note": "provenance mode per type"},
+    "dataset.local.types_on_disk": {"source": "local render tree", "note": "27 types rendered on disk, 24 of them published"},
+    "dataset.local.extra_type_id": {"source": "git history 8c6edaf", "note": "the one type rendered after the snapshot was published"},
+    "dataset.generators.types": {"source": "git history 8c6edaf", "note": "captcha types the Java generators in the tree reproduce; no public file states it now"},
+    "model.family": {"source": "Hugging Face model card", "note": "recogniser family"},
+    "model.variant": {"source": "Hugging Face model card", "note": "recogniser size"},
+    "model.base": {"source": "PaddlePaddle pretrained weights", "note": "checkpoint the fine-tune starts from"},
+    "model.params_millions": {"source": "Hugging Face model card", "note": "parameters of the published fine-tune"},
+    "model.size_mb": {"source": "Hugging Face model card, safetensors", "note": "download size of the published checkpoint"},
+    "model.vocab_classes": {"source": "training report, git history", "note": "recognition head width after --expand-charset"},
+    "model.vocab_classes_base": {"source": "training report, git history", "note": "recognition head width before --expand-charset"},
+    "model.vocab_extra_letters": {"source": "training report, git history", "note": "lowercase Cyrillic letters added to the head"},
+    "metrics.bands": {"source": "closed evaluation split of 18 styles (11 seen styles with held-out rows, 6 unseen plugins); measurement scripts live in git history", "note": "exact match and CER on cropped answer bands"},
+    "metrics.one_stage": {"source": "one-stage recipe, 22 held-out styles; reports live in git history", "note": "medium against small"},
+    "metrics.end_to_end": {"source": "end-to-end run over 840 frames of 21 styles; reports live in git history", "note": "frame -> find band -> read"},
+    "metrics.split": {"source": "closed evaluation split, reports live in git history", "note": "shape of the evaluation split"},
+    "metrics.weak_styles": {"source": "evaluation report, git history", "note": "weakest styles on the evaluation split"},
+    "metrics.strong_styles": {"source": "evaluation report, git history", "note": "strongest styles on the evaluation split"},
+    "metrics.small_vs_medium": {"source": "PP-OCRv6 small against medium, git history", "note": "size, speed and accuracy trade-off"},
+    "metrics.real_screenshots": {"source": "manual check on confirmed server screenshots", "note": "real screenshots are not published"},
+    "training": {"source": "published recipe, git history", "note": "how the published checkpoint was trained"},
+    "inference": {"source": "benchmark on GTX 1080 Ti, git history", "note": "latency and VRAM of the published checkpoint"},
+    "links": {"source": "Hugging Face and GitHub", "note": "public locations of the artefacts"}
+  },
+  "spread": {
+    "dataset.published.types": {
+      "files": {
+        "README.md": {"context": ["types"]},
+        "README.ru.md": {"context": ["типа", "типов"]},
+        "docs/index.html": "error",
+        "CITATION.cff": {"context": ["types"]}
+      },
+      "note": "how many captcha styles the published snapshot holds"
+    },
+    "dataset.published.rows": {
+      "files": {
+        "README.md": {"context": ["rows"]},
+        "README.ru.md": {"context": ["строк"]},
+        "docs/index.html": "error",
+        "CITATION.cff": {"context": ["rows"]}
+      },
+      "note": "published row count"
+    },
+    "dataset.published.parquet_shards": {
+      "files": {
+        "README.md": {"context": ["parquet"]},
+        "README.ru.md": {"context": ["parquet"]},
+        "docs/index.html": "error",
+        "CITATION.cff": {"context": ["parquet"]}
+      },
+      "note": "parquet files on Hugging Face"
+    },
+    "dataset.published.plugins": {
+      "files": {"docs/index.html": "error"},
+      "note": "upstream plugins reproduced"
+    },
+    "dataset.published.types_with_roi": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "types with an answer band"
+    },
+    "dataset.published.rows_with_roi": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "rows with an answer band"
+    },
+    "dataset.published.types_text_ne_answer": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "word-to-number styles"
+    },
+    "dataset.local.extra_type_id": {
+      "files": {"docs/index.html": "error"},
+      "note": "the locally rendered type that is not published"
+    },
+    "dataset.generators.types": {
+      "files": [],
+      "note": "captcha types the generators in the tree reproduce; no public file states this number now"
+    },
+    "model.family": {
+      "files": {
+        "README.md": {"severity": "warn", "context": ["PP-OCRv6"]},
+        "README.ru.md": {"severity": "warn", "context": ["PP-OCRv6"]},
+        "docs/index.html": {"severity": "warn", "context": ["PP-OCRv6"]},
+        "CITATION.cff": {"severity": "warn", "context": ["PP-OCRv6"]}
+      },
+      "note": "recogniser family, wording may differ per language"
+    },
+    "model.variant": {
+      "files": {
+        "README.md": {"severity": "warn", "context": ["PP-OCRv6 medium"]},
+        "README.ru.md": {"severity": "warn", "context": ["PP-OCRv6 medium"]},
+        "docs/index.html": {"severity": "warn", "context": ["PP-OCRv6 medium"]}
+      },
+      "note": "recogniser size"
+    },
+    "model.base": {
+      "files": {"docs/index.html": "error"},
+      "note": "pretrained checkpoint the fine-tune starts from"
+    },
+    "model.params_millions": {
+      "files": {
+        "README.md": {"severity": "warn", "suffix": ["M"], "context": ["parameter", "параметр"]},
+        "README.ru.md": {"severity": "warn", "suffix": ["M"], "context": ["parameter", "параметр"]},
+        "docs/index.html": "error"
+      },
+      "note": "parameter count of the published checkpoint"
+    },
+    "model.size_mb": {
+      "files": {
+        "README.md": {"unit": ["MB", "МБ"], "context": ["checkpoint", "чекпоинт"]},
+        "README.ru.md": {"unit": ["MB", "МБ"], "context": ["чекпоинт", "checkpoint"], "variants": ["77-мегабайт", "77 мегабайт"]},
+        "docs/index.html": "error"
+      },
+      "note": "download size of the published checkpoint"
+    },
+    "model.vocab_classes": {"files": {"docs/index.html": "error"}, "note": "recognition head width"},
+    "model.vocab_classes_base": {"files": {"docs/index.html": "error"}, "note": "recognition head width before expansion"},
+    "model.vocab_extra_letters": {"files": {"docs/index.html": "error"}, "note": "lowercase Cyrillic letters added to the head"},
+    "model.weights_licence": {
+      "files": {"CITATION.cff": "error", "README.md": "warn", "README.ru.md": "warn", "docs/index.html": "warn"},
+      "note": "licence of the published weights"
+    },
+    "model.code_licence": {
+      "files": {"CITATION.cff": "error", "README.md": "warn", "README.ru.md": "warn", "docs/index.html": "warn"},
+      "note": "licence of the code"
+    },
+    "metrics.bands.median_exact": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "median exact match on cropped answer bands"
+    },
+    "metrics.bands.micro_exact": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "micro exact match on cropped answer bands"
+    },
+    "metrics.bands.cer": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "character error rate on cropped answer bands"
+    },
+    "metrics.one_stage.styles": {"files": {"docs/index.html": "error"}, "note": "held-out styles of the one-stage comparison"},
+    "metrics.one_stage.medium.median_exact": {"files": {"docs/index.html": "error"}, "note": "medium, one-stage recipe"},
+    "metrics.one_stage.medium.micro_exact": {"files": {"docs/index.html": "error"}, "note": "medium, one-stage recipe"},
+    "metrics.one_stage.medium.cer": {"files": {"docs/index.html": "error"}, "note": "medium, one-stage recipe"},
+    "metrics.one_stage.small.median_exact": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "small, one-stage recipe"
+    },
+    "metrics.one_stage.small.micro_exact": {"files": {"docs/index.html": "error"}, "note": "small, one-stage recipe"},
+    "metrics.one_stage.small.cer": {"files": {"docs/index.html": "error"}, "note": "small, one-stage recipe"},
+    "metrics.end_to_end.frames": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "frames in the end-to-end run"
+    },
+    "metrics.end_to_end.styles": {"files": {"docs/index.html": "error"}, "note": "styles in the end-to-end run"},
+    "metrics.end_to_end.ground_truth_band": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "end-to-end exact with the ground-truth band"
+    },
+    "metrics.end_to_end.auto_cropper": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "end-to-end exact with the automatic cropper"
+    },
+    "metrics.end_to_end.whole_frame": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "end-to-end exact on the whole frame"
+    },
+    "metrics.split.styles": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "styles in the closed evaluation split"
+    },
+    "metrics.split.seen_styles": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "seen styles with held-out rows"
+    },
+    "metrics.split.unseen_plugins": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "unseen plugins in the evaluation split"
+    },
+    "metrics.weak_styles[0].exact": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "weakest style"
+    },
+    "metrics.weak_styles[1].exact": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "weak style"
+    },
+    "metrics.weak_styles[2].exact": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "weak style"
+    },
+    "metrics.weak_styles[3].exact": {
+      "files": {"docs/index.html": "error"},
+      "any_of": ["docs/index.html", "docs/*.md"],
+      "note": "weak style"
+    },
+    "metrics.strong_styles[0].exact": {"files": {"docs/index.html": "error"}, "note": "strongest style"},
+    "metrics.strong_styles[1].exact": {"files": {"docs/index.html": "error"}, "note": "strongest style"},
+    "metrics.strong_styles[2].exact": {"files": {"docs/index.html": "error"}, "note": "strongest style"},
+    "metrics.strong_styles[3].exact": {"files": {"docs/index.html": "error"}, "note": "strongest style"},
+    "metrics.small_vs_medium.size_ratio": {"files": {"docs/index.html": "error"}, "note": "how much smaller small is"},
+    "metrics.small_vs_medium.speed_ratio": {"files": {"docs/index.html": "error"}, "note": "how much faster small is"},
+    "metrics.small_vs_medium.median_exact_loss": {"files": {"docs/index.html": "error"}, "note": "median exact points lost by small"},
+    "metrics.real_screenshots.read": {"files": {"docs/index.html": "error"}, "note": "real screenshots read correctly"},
+    "metrics.real_screenshots.total": {"files": {"docs/index.html": "error"}, "note": "real screenshots checked"},
+    "training.styles": {"files": {"docs/index.html": "error"}, "note": "training styles"},
+    "training.rows_per_style": {"files": {"docs/index.html": "error"}, "note": "training rows per style"},
+    "training.holdout_per_style": {"files": {"docs/index.html": "error"}, "note": "held-out rows per style"},
+    "training.epochs": {"files": {"docs/index.html": "error"}, "note": "epochs of the published recipe"},
+    "training.batch_size": {"files": {"docs/index.html": "error"}, "note": "batch size of the published recipe"},
+    "training.learning_rate": {"files": {"docs/index.html": "error"}, "note": "learning rate of the published recipe"},
+    "training.best_epoch": {"files": {"docs/index.html": "error"}, "note": "epoch of the best checkpoint"},
+    "training.cropper_max_candidates": {"files": {"docs/index.html": "error"}, "note": "answer-band candidates proposed by the cropper"},
+    "inference.gpu": {"files": {"docs/index.html": "error"}, "note": "benchmark GPU"},
+    "inference.batch1.latency_ms": {"files": {"docs/index.html": "error"}, "note": "latency per image, batch 1"},
+    "inference.batch1.vram_mb": {"files": {"docs/index.html": "error"}, "note": "VRAM, batch 1"},
+    "inference.batch32.latency_ms": {"files": {"docs/index.html": "error"}, "note": "latency per image, batch 32"},
+    "inference.batch32.vram_mb": {"files": {"docs/index.html": "error"}, "note": "VRAM, batch 32"},
+    "inference.small_batch32.latency_ms": {"files": {"docs/index.html": "error"}, "note": "latency per image, small model"},
+    "inference.small_batch32.vram_mb": {"files": {"docs/index.html": "error"}, "note": "VRAM, small model"},
+    "links.hf_dataset": {
+      "files": {
+        "README.md": "error",
+        "README.ru.md": "error",
+        "docs/index.html": "error",
+        "CITATION.cff": "error"
+      },
+      "note": "Hugging Face dataset"
+    },
+    "links.hf_model": {
+      "files": {
+        "README.md": "error",
+        "README.ru.md": "error",
+        "docs/index.html": "error",
+        "CITATION.cff": "error"
+      },
+      "note": "Hugging Face model"
+    },
+    "links.github": {
+      "files": {"docs/index.html": "error", "CITATION.cff": "error"},
+      "note": "repository"
+    },
+    "links.site": {
+      "files": {"README.md": "error", "README.ru.md": "error", "docs/index.html": "error"},
+      "note": "published gallery page"
+    }
+  },
+  "known_numbers": {
+    "note": "Numbers in the public files that are not facts: ports, versions, dates, render counters, script flags. Add a number here when it is not a fact, otherwise the check reports it as unknown.",
+    "values": ["100", "10000", "21", "3.13", "8765", "8000", "1.2.0", "2026", "12", "17", "2.0", "3.0", "1.0", "400", "60", "8", "5e-6", "1e-5"]
+  },
+  "stale": {
+    "note": "Strings that used to describe an older snapshot. If one of them shows up in a public file, the file still carries an old number.",
+    "rules": [
+      {"pattern": "200,000", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published row count"},
+      {"pattern": "200 000", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published row count"},
+      {"pattern": "200000", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published row count"},
+      {"pattern": "200k", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published row count"},
+      {"pattern": "210,000", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published row count"},
+      {"pattern": "210k", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published row count"},
+      {"pattern": "23,000", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published image count"},
+      {"pattern": "23 000", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published image count"},
+      {"pattern": "23k", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published image count"},
+      {"pattern": "20 types", "files": ["README.md", "README.ru.md", "CITATION.cff", "docs/index.html", "docs/*.md"], "why": "old published type count"},
+      {"pattern": "20 типов", "files": ["README.md", "README.ru.md", "CITATION.cff", "docs/index.html", "docs/*.md"], "why": "old published type count"},
+      {"pattern": "21 types", "files": ["README.md", "README.ru.md", "CITATION.cff", "docs/index.html", "docs/*.md"], "why": "old published type count"},
+      {"pattern": "21 тип", "files": ["README.md", "README.ru.md", "CITATION.cff", "docs/index.html", "docs/*.md"], "why": "old published type count"},
+      {"pattern": "9 parquet", "files": ["README.md", "README.ru.md", "CITATION.cff", "docs/index.html", "docs/*.md"], "why": "old shard count"},
+      {"pattern": "10 parquet", "files": ["README.md", "README.ru.md", "CITATION.cff", "docs/index.html", "docs/*.md"], "why": "old shard count"},
+      {"pattern": "9 files", "files": ["README.md", "README.ru.md", "CITATION.cff", "docs/index.html", "docs/*.md"], "why": "old shard count"},
+      {"pattern": "10 files", "files": ["README.md", "README.ru.md", "CITATION.cff", "docs/index.html", "docs/*.md"], "why": "old shard count"},
+      {"pattern": "1K<n<10K", "files": ["README.md", "README.ru.md", "CITATION.cff", "docs/index.html", "docs/*.md"], "why": "old sample-count description"},
+      {"pattern": "weights are not published", "files": ["README.md", "README.ru.md", "CITATION.cff", "docs/index.html", "docs/*.md"], "why": "the weights are published"},
+      {"pattern": "docs/PLUGINS.md", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "the file was deleted"},
+      {"pattern": "reports/", "files": ["README.md", "README.ru.md", "CITATION.cff", "docs/index.html", "docs/*.md"], "why": "the report archive was deleted"},
+      {"pattern": "bench/", "files": ["README.md", "README.ru.md", "CITATION.cff", "docs/index.html", "docs/*.md"], "why": "the benchmark harness was deleted"}
+    ]
+  },
+  "watch": [
+    {"pattern": "46 dataset types", "severity": "warn", "why": "46 is the number of generator styles in the tree, the published snapshot holds fewer"},
+    {"pattern": "The dataset is **46 types", "severity": "warn", "why": "46 is the number of generator styles in the tree, the published snapshot holds fewer"},
+    {"pattern": "29 of the 46", "severity": "warn", "why": "46 is the number of generator styles in the tree, the published snapshot holds fewer"}
+  ]
+}

@@ -215,9 +215,6 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     fields[name] = data.decode("utf-8", "replace")
             path = fields.get("path")
-            if file_bytes is not None and not path:
-                candidate = os.path.abspath(os.path.join(ROOT, fields.get("path", "")))
-                path = None
         else:
             fields = urllib.parse.parse_qs(body.decode("utf-8", "replace"))
             path = (fields.get("path") or [None])[0]
@@ -249,6 +246,11 @@ class Handler(BaseHTTPRequestHandler):
             img = img.convert("RGB")
         except Exception as exc:
             return self._error(400, f"cannot read the image: {exc}")
+
+        if not app.ready.wait(timeout=0):
+            return self._error(503, "model is still loading")
+        if app.backend is None:
+            return self._error(503, app.error or "no model loaded")
 
         t0 = time.perf_counter()
         crop_meta = {}

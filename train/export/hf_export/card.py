@@ -112,8 +112,8 @@ def plugin_of(type_id: str) -> str:
 def training_data_section() -> str:
     lines = [
         "Every image was rendered by this project's own generators, which re-implement the",
-        "captchas that open-source Minecraft anti-bot plugins draw. The dataset is **46 types",
-        "x 100 images** (3400 in `dataset/out/`, 1200 in `dataset/out_ru/`), and it is published",
+        "captchas that open-source Minecraft anti-bot plugins draw. The dataset is **24 types",
+        "x 10,000 images** (120,000 in `dataset/out/`, 120,000 in `dataset/out_ru/`), and it is published",
         "**one repository per licence family**, because the upstream plugins do not share one",
         "licence. Every row of every published dataset carries its `mode` and its upstream",
         "licence.",

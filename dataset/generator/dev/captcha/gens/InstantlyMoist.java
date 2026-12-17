@@ -116,6 +116,11 @@ public final class InstantlyMoist {
             return reverseCfg ? new StringBuilder(answer).reverse().toString() : answer;
         }
 
+        @Override
+        public String text() {
+            return answer;
+        }
+
         /**
          * {@code join} from {@code messages.yml}, verbatim. The map frame itself carries
          * no wording at all, so this line is the entire challenge as the player meets it.

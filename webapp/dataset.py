@@ -79,14 +79,16 @@ class Dataset:
             candidate = os.path.abspath(os.path.join(ROOT, rel_path))
         if not os.path.isfile(candidate):
             return None, None
+        candidate = os.path.realpath(candidate)
         for root in DATA_ROOTS:
             try:
-                if os.path.commonpath([os.path.abspath(root), candidate]) != os.path.abspath(root):
+                root_abs = os.path.realpath(root)
+                if os.path.commonpath([root_abs, candidate]) != root_abs:
                     continue
             except ValueError:
                 continue
             return self.by_path.get(candidate), candidate
-        return None, candidate
+        return None, None
 
     @staticmethod
     def sample_json(r, type_id):

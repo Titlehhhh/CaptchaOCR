@@ -5,7 +5,7 @@ import random
 
 import numpy as np
 import torch
-from PIL import Image, ImageEnhance
+from PIL import Image, ImageEnhance, ImageFilter, ImageOps
 
 try:
     from ..metrics import cer, levenshtein  # noqa: F401
@@ -45,12 +45,23 @@ def read_labels(directory):
     return rows
 
 
-def build_items(types, label_field="text", limit_per_type=None):
+def _file_digest(path):
+    import hashlib
+
+    h = hashlib.sha1()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 16), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def build_items(types, label_field="text", limit_per_type=None, dedupe=True):
     items = []
     for type_id, directory in types:
         rows = read_labels(directory)
         if limit_per_type:
             rows = rows[:limit_per_type]
+        seen = set()
         for r in rows:
             text = r.get(label_field) or r.get("answer") or ""
             if not text:
@@ -58,9 +69,15 @@ def build_items(types, label_field="text", limit_per_type=None):
             roi = r.get("roi")
             if not roi:
                 continue
+            path = os.path.join(directory, r["file"])
+            if dedupe:
+                digest = _file_digest(path)
+                if digest in seen:
+                    continue
+                seen.add(digest)
             items.append({
                 "type": type_id,
-                "path": os.path.join(directory, r["file"]),
+                "path": path,
                 "text": text,
                 "answer": r.get("answer", text),
                 "roi": roi,
@@ -96,6 +113,7 @@ def build_eval_items(types, label_field="text", limit_per_type=None, no_roi_mode
                     "answer": r.get("answer", text),
                     "roi": None,
                     "has_roi": False,
+                    "roi_mode": no_roi_mode,
                 })
     return items
 
@@ -160,6 +178,13 @@ class PPOCRDataset(torch.utils.data.Dataset):
                  augment=False, seed=0, norm="paddle", glyph_scale="band",
                  bgr=True, min_width=16, augment_strong=False):
         self.items = items
+        bad = [item for item in items if not vocab.covers(item["text"])]
+        if bad:
+            missing = sorted(set("".join(item["text"] for item in bad)) - set(vocab.table))
+            types = sorted({item["type"] for item in bad})
+            raise ValueError(
+                f"{len(bad)} items have characters missing from the dictionary: "
+                f"{''.join(missing)!r} (types: {', '.join(types[:5])})")
         self.vocab = vocab
         self.glyph_height = glyph_height
         self.max_width = max_width
@@ -220,6 +245,18 @@ class PPOCRDataset(torch.utils.data.Dataset):
             noise = generator.normal(0.0, sigma, arr.shape)
             arr = np.clip(arr + noise, 0.0, 255.0).astype(np.uint8)
             img = Image.fromarray(arr, mode="RGB")
+        if r.random() < 0.35:
+            max_crop = max(1, min(3, img.height // 8))
+            top = r.randint(0, max_crop)
+            bottom = r.randint(0, max_crop)
+            if top + bottom < img.height:
+                img = img.crop((0, top, img.width, img.height - bottom))
+        if r.random() < 0.3:
+            img = img.filter(ImageFilter.GaussianBlur(radius=r.uniform(0.4, 1.1)))
+        if r.random() < 0.35:
+            img = ImageEnhance.Color(img).enhance(r.uniform(0.6, 1.4))
+        if r.random() < 0.15:
+            img = ImageOps.invert(img)
         return img
 
     @staticmethod
@@ -281,8 +318,9 @@ class PPOCRDataset(torch.utils.data.Dataset):
             return 0, img.height - 1
         return int(idx[0]), int(idx[-1])
 
-    def _prepare(self, img):
-        if self.glyph_scale == "glyph":
+    def _prepare(self, img, glyph_scale=None):
+        glyph_scale = glyph_scale or self.glyph_scale
+        if glyph_scale == "glyph":
             top, bottom = self._content_rows(img)
             line = self._line_height(img)
             crop = img.crop((0, top, img.width, bottom + 1))
@@ -308,12 +346,20 @@ class PPOCRDataset(torch.utils.data.Dataset):
     def __getitem__(self, i):
         item = self.items[i]
         img = self._load(item["path"], item["roi"])
-        if item.get("roi") is None:
+        if item.get("roi") is None and item.get("roi_mode", "content") == "content":
             x, y, w, h = self.ink_bbox(img)
             img = img.crop((x, y, x + w, y + h))
         if self.augment:
             img = self._augment(img)
-        img, w = self._prepare(img)
+        glyph_scale = self.glyph_scale
+        if item.get("roi") is None and glyph_scale == "band":
+            glyph_scale = "glyph"
+        img, w = self._prepare(img, glyph_scale=glyph_scale)
+        if item.get("roi") is None:
+            min_w = min(self.max_width, max(self.min_width, 96))
+            if w < min_w:
+                w = min_w
+                img = img.resize((w, self.glyph_height), Image.BILINEAR)
         arr = self._normalize(img)
 
         canvas = np.zeros((3, self.glyph_height, MAX_WIDTH), dtype=np.float32)

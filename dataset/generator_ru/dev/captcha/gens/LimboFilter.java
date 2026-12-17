@@ -296,15 +296,12 @@ public final class LimboFilter {
         }
 
         public Digits(Random rnd) {
-            StringBuilder sb = new StringBuilder(4);
-            for (int i = 0; i < 4; i++) {
-                sb.append((char) ('0' + rnd.nextInt(10)));
-            }
-            this.answer = sb.toString();
+            this.answer = randomDigits(rnd);
             int rgb = new int[]{0x00AA00, 0x0000AA, 0xAA00AA, 0x00AAAA}[rnd.nextInt(4)];
             Integer solidSlot = MapPalette.indexOf(0xFF000000 | rgb);
-            Integer backplate = 1 + rnd.nextInt(4);
-            Rendered rendered = paint(1, 1, this.answer, DIGITS_PATTERN, TYPE_DIGITS, rnd, FONT, solidSlot, backplate);
+            int backplate = 1 + rnd.nextInt(4);
+            Rendered rendered = paint(1, 1, this.answer, Digits.DIGITS_PATTERN, TYPE_DIGITS, rnd, FONT,
+                    solidSlot, backplate, null);
             this.image = rendered.image();
             this.roi = rendered.roi();
         }
@@ -453,8 +450,149 @@ public final class LimboFilter {
         }
     }
 
+    /**
+     * The digits captcha over the first supplied backplate. Same rendering as
+     * {@link Digits}, but the background image is fixed for every sample instead of
+     * being picked from the built-in {@code bg1..bg4} set.
+     */
+    public static final class Background1 implements Cg {
+
+        private static final String BACKPLATE = "background_1.jpg";
+
+        private final String answer;
+        private final BufferedImage image;
+        private final int[] roi;
+
+        public Background1() {
+            this(new Random());
+        }
+
+        public Background1(Random rnd) {
+            this.answer = randomDigits(rnd);
+            Rendered rendered = paintDigits(this.answer, rnd, null, BACKPLATE);
+            this.image = rendered.image();
+            this.roi = rendered.roi();
+        }
+
+        @Override
+        public String plugin() {
+            return PLUGIN;
+        }
+
+        @Override
+        public String id() {
+            return "background1";
+        }
+
+        @Override
+        public String answer() {
+            return answer;
+        }
+
+        @Override
+        public String prompt() {
+            return DIGITS_PROMPT;
+        }
+
+        @Override
+        public BufferedImage image() {
+            return image;
+        }
+
+        @Override
+        public int[] roi() {
+            return roi;
+        }
+
+        @Override
+        public String source() {
+            return SRC + "; " + SRC_ANSWER;
+        }
+    }
+
+    /**
+     * The digits captcha over the second supplied backplate. Same rendering as
+     * {@link Digits}, but the background image is fixed for every sample instead of
+     * being picked from the built-in {@code bg1..bg4} set.
+     */
+    public static final class Background2 implements Cg {
+
+        private static final String BACKPLATE = "background_2.jpg";
+
+        private final String answer;
+        private final BufferedImage image;
+        private final int[] roi;
+
+        public Background2() {
+            this(new Random());
+        }
+
+        public Background2(Random rnd) {
+            this.answer = randomDigits(rnd);
+            Rendered rendered = paintDigits(this.answer, rnd, null, BACKPLATE);
+            this.image = rendered.image();
+            this.roi = rendered.roi();
+        }
+
+        @Override
+        public String plugin() {
+            return PLUGIN;
+        }
+
+        @Override
+        public String id() {
+            return "background2";
+        }
+
+        @Override
+        public String answer() {
+            return answer;
+        }
+
+        @Override
+        public String prompt() {
+            return DIGITS_PROMPT;
+        }
+
+        @Override
+        public BufferedImage image() {
+            return image;
+        }
+
+        @Override
+        public int[] roi() {
+            return roi;
+        }
+
+        @Override
+        public String source() {
+            return SRC + "; " + SRC_ANSWER;
+        }
+    }
+
+    private static String randomDigits(Random rnd) {
+        StringBuilder sb = new StringBuilder(4);
+        for (int i = 0; i < 4; i++) {
+            sb.append((char) ('0' + rnd.nextInt(10)));
+        }
+        return sb.toString();
+    }
+
+    private static Rendered paintDigits(String answer, Random rnd, Integer backplate, String backplateFile) {
+        int rgb = new int[]{0x00AA00, 0x0000AA, 0xAA00AA, 0x00AAAA}[rnd.nextInt(4)];
+        Integer solidSlot = MapPalette.indexOf(0xFF000000 | rgb);
+        return paint(1, 1, answer, Digits.DIGITS_PATTERN, TYPE_DIGITS, rnd, Digits.FONT, solidSlot, backplate,
+                backplateFile);
+    }
+
     private static Rendered paint(int framesW, int framesH, String text, String alphabet,
                                   Type type, Random rnd, Font face, Integer solidSlot, Integer backplate) {
+        return paint(framesW, framesH, text, alphabet, type, rnd, face, solidSlot, backplate, null);
+    }
+
+    private static Rendered paint(int framesW, int framesH, String text, String alphabet,
+                                  Type type, Random rnd, Font face, Integer solidSlot, Integer backplate,
+                                  String backplateFile) {
         int width = MAP_EDGE * framesW;
         int height = MAP_EDGE * framesH;
 
@@ -476,7 +614,9 @@ public final class LimboFilter {
 
         int[] roi = band(ink, width, height);
 
-        int[] pixels = backplate == null ? backdrop(width, height, rnd) : backdropImage(width, height, backplate);
+        int[] pixels = backplateFile != null
+                ? backdropFile(width, height, backplateFile)
+                : backplate == null ? backdrop(width, height, rnd) : backdropImage(width, height, backplate);
         for (int i = 0; i < ink.length; i++) {
             if (ink[i] != 0) {
                 pixels[i] = ink[i];
@@ -738,8 +878,12 @@ public final class LimboFilter {
             32, 33, 35, 12, 13, 84, 87, 116, 118, 119, 8, 24, 100, 104, 60, 40};
 
     private static int[] backdropImage(int width, int height, int index) {
+        return backdropFile(width, height, "bg" + index + ".png");
+    }
+
+    private static int[] backdropFile(int width, int height, String file) {
         try {
-            BufferedImage img = ImageIO.read(Paths.get("dataset", "generator_ru", "assets", "limbofilter", "bg" + index + ".png").toFile());
+            BufferedImage img = ImageIO.read(Paths.get("dataset", "generator_ru", "assets", "limbofilter", file).toFile());
             if (img == null) {
                 return backdrop(width, height, new Random());
             }

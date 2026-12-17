@@ -12,7 +12,7 @@ What the pipeline does, and why each step is there (this is the training pipelin
 `train/captcha_crnn.py`, minus the augmentation):
 
 1.  **Crop to the text band.** The `roi` of the sample - `[x, y, w, h]` - is the box the
-    plugin drew the answer in. 29 of the 46 dataset types are scenes (a Minecraft chat
+    plugin drew the answer in. Many dataset types are scenes (a Minecraft chat
     log, an inventory window, an anvil dialog) in which the answer is one line among
     several; cropping is what turns "read the right line" into "read the string".
     **The `roi` comes from the caller**: pass `roi=[x, y, w, h]` (or a list of them) to

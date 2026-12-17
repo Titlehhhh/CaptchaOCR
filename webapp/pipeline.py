@@ -173,10 +173,15 @@ class App:
             return "no banded sample to compare with"
         try:
             import numpy as np
+            info = getattr(self.backend, "info", {}) or {}
+            norm = info.get("norm", "paddle")
+            glyph_scale = info.get("glyph_scale", "band")
+            no_roi_mode = info.get("no_roi_mode", "frame")
             img = Image.open(row["_abs"]).convert("RGB")
-            mine, _ = ppocr_prepare(img, row["roi"])
-            ds = ppocr_data.PPOCRDataset([], vocab=None, norm="paddle", glyph_scale="band",
-                                         bgr=True)
+            mine, _ = ppocr_prepare(img, row["roi"], norm=norm, glyph_scale=glyph_scale,
+                                    no_roi_mode=no_roi_mode)
+            ds = ppocr_data.PPOCRDataset([], vocab=None, norm=norm,
+                                         glyph_scale=glyph_scale, bgr=True)
             cropped = ppocr_data.PPOCRDataset._load(row["_abs"], row["roi"])
             resized, w = ds._prepare(cropped)
             arr = ds._normalize(resized)

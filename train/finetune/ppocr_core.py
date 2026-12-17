@@ -1,3 +1,4 @@
+import math
 import os
 
 import torch
@@ -18,7 +19,16 @@ def forward_logits(model, pixel_values):
     return model.head.head(enc)
 
 
-def greedy_decode(logp, vocab):
+def _allowed_indices(allowed, vocab):
+    return sorted(set(int(i) for i in allowed) | {int(vocab.blank)})
+
+
+def greedy_decode(logp, vocab, allowed=None):
+    if allowed is not None:
+        idx = _allowed_indices(allowed, vocab)
+        masked = torch.full_like(logp, -1e30)
+        masked[..., idx] = logp[..., idx]
+        logp = masked
     best = logp.argmax(dim=-1)
     out = []
     for b in range(best.shape[0]):
@@ -31,6 +41,60 @@ def greedy_decode(logp, vocab):
             prev = k
         out.append(vocab.decode(chars))
     return out
+
+
+NEG_INF = -1e30
+
+
+def _logaddexp(a, b):
+    if a <= NEG_INF / 2:
+        return b
+    if b <= NEG_INF / 2:
+        return a
+    m = max(a, b)
+    return m + math.log(math.exp(a - m) + math.exp(b - m))
+
+
+def ctc_prefix_beam_search(logp, vocab, beam_width=5, allowed=None):
+    """Beam-search CTC decode. logp: (T, C) log-probabilities."""
+    if logp.dim() == 3:
+        logp = logp[0]
+    logp = logp.detach().float().cpu()
+    t_len, classes = logp.shape
+    if beam_width <= 1:
+        return greedy_decode(logp.unsqueeze(0), vocab, allowed=allowed)[0]
+    beam = {(): (0.0, NEG_INF)}
+    k_top = min(classes, beam_width * 3 + 4)
+    for t in range(t_len):
+        lp = logp[t]
+        if allowed is not None:
+            idx = _allowed_indices(allowed, vocab)
+            mask = torch.full_like(lp, NEG_INF)
+            mask[idx] = lp[idx]
+            lp = mask
+        blank_lp = float(lp[vocab.blank])
+        topv, topi = torch.topk(lp, k=k_top)
+        cand = [(int(i), float(v)) for v, i in zip(topv, topi)
+                if int(i) != vocab.blank]
+        nxt = {}
+
+        def add(prefix, pb, pnb):
+            old_b, old_nb = nxt.get(prefix, (NEG_INF, NEG_INF))
+            nxt[prefix] = (_logaddexp(old_b, pb), _logaddexp(old_nb, pnb))
+
+        for prefix, (pb, pnb) in beam.items():
+            ptot = _logaddexp(pb, pnb)
+            add(prefix, ptot + blank_lp, NEG_INF)
+            for idx, lp_k in cand:
+                if prefix and prefix[-1] == idx:
+                    add(prefix, NEG_INF, pnb + lp_k)
+                    add(prefix + (idx,), NEG_INF, pb + lp_k)
+                else:
+                    add(prefix + (idx,), NEG_INF, ptot + lp_k)
+        beam = dict(sorted(nxt.items(),
+                           key=lambda kv: _logaddexp(*kv[1]), reverse=True)[:beam_width])
+    best = max(beam.items(), key=lambda kv: _logaddexp(*kv[1]))
+    return vocab.decode(best[0])
 
 
 def build_split(args, vocab):
@@ -51,7 +115,7 @@ def build_split(args, vocab):
 
 
 @torch.no_grad()
-def evaluate(model, loader, vocab, device, amp=True):
+def evaluate(model, loader, vocab, device, amp=True, beam_width=0):
     model.eval()
     per_type = {}
     for batch in loader:
@@ -59,12 +123,17 @@ def evaluate(model, loader, vocab, device, amp=True):
         with torch.autocast("cuda", dtype=torch.float16, enabled=amp and device.type == "cuda"):
             logits = forward_logits(model, px)
         logp = F.log_softmax(logits.float(), dim=-1)
-        preds = greedy_decode(logp, vocab)
+        preds = []
+        for b in range(logp.shape[0]):
+            sample_logp = logp[b]
+            if beam_width > 1:
+                preds.append(ctc_prefix_beam_search(sample_logp, vocab, beam_width=beam_width))
+            else:
+                preds.append(greedy_decode(sample_logp.unsqueeze(0), vocab)[0])
         for i, (idx, t) in enumerate(zip(batch["indices"], batch["types"])):
             item = loader.dataset.items[idx]
             accumulate_type(per_type, t, preds[i], item["text"])
     out = finalise_per_type(per_type)
-    model.train()
     return out
 
 

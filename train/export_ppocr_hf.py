@@ -11,8 +11,10 @@ BASE_REPO = "PaddlePaddle/PP-OCRv6_medium_rec_safetensors"
 
 PADDLE_MEAN = (0.5, 0.5, 0.5)
 PADDLE_STD = (0.5, 0.5, 0.5)
+IMAGENET_MEAN = (0.485, 0.456, 0.406)
+IMAGENET_STD = (0.229, 0.224, 0.225)
 
-DEFAULT_SOUP_ALPHA = 0.4
+DEFAULT_SOUP_ALPHA = 1.0
 
 
 def find_repo_root(start: str) -> str:
@@ -72,14 +74,15 @@ def main():
                     help="the output folder (default: <folder of the checkpoint>/export_hf)")
     ap.add_argument("--model", default=BASE_REPO,
                     help="the base model the fine-tune started from")
-    ap.add_argument("--mean", type=float, nargs=3, default=list(PADDLE_MEAN),
-                    help="normalisation mean written into preprocessor_config.json")
-    ap.add_argument("--std", type=float, nargs=3, default=list(PADDLE_STD),
-                    help="normalisation std written into preprocessor_config.json")
+    ap.add_argument("--mean", type=float, nargs=3, default=None,
+                    help="normalisation mean written into preprocessor_config.json "
+                         "(default: from the checkpoint's --norm, else Paddle)")
+    ap.add_argument("--std", type=float, nargs=3, default=None,
+                    help="normalisation std written into preprocessor_config.json "
+                         "(default: from the checkpoint's --norm, else Paddle)")
     ap.add_argument("--soup-alpha", type=float, default=DEFAULT_SOUP_ALPHA,
                     help="export the weight interpolation alpha*theta_ft + (1-alpha)*theta_base "
-                         "(1.0 = the checkpoint itself, 0.0 = the pretrained base; the default "
-                         "0.4 is the alpha that measured best on the held-out types)")
+                         "(default 1.0 = the checkpoint itself; 0.0 = pretrained base)")
     args = ap.parse_args()
 
     ckpt = os.path.abspath(args.ckpt)
@@ -93,9 +96,15 @@ def main():
         raise SystemExit(f"{ckpt}: no 'model' key - is it a fine-tune checkpoint?")
     sd = ck["model"]
     sd = {k: v.detach().clone().contiguous() for k, v in sd.items()}
+    ck_args = ck.get("args") or {}
+    norm = ck_args.get("norm", "paddle")
+    if args.mean is None:
+        args.mean = list(IMAGENET_MEAN if norm == "imagenet" else PADDLE_MEAN)
+    if args.std is None:
+        args.std = list(IMAGENET_STD if norm == "imagenet" else PADDLE_STD)
 
     a = None if args.soup_alpha is None else float(args.soup_alpha)
-    if a is not None:
+    if a is not None and a != 1.0:
         base_path = fetch(args.model, "model.safetensors")
         base = load_file(base_path)
         n_interp = 0
@@ -166,15 +175,23 @@ def main():
     print(f"character_list.txt: {len(cl)} entries, index 0 = {cl[0]!r}, "
           f"last = {cl[-1]!r} (index {len(cl)-1})")
 
+    try:
+        ckpt_rel = os.path.relpath(ckpt, root)
+        if ckpt_rel.startswith(".."):
+            ckpt_rel = ckpt
+    except ValueError:
+        ckpt_rel = ckpt
     meta = {
         "base_model": args.model,
-        "checkpoint": ckpt,
+        "checkpoint": ckpt_rel,
         "epoch": ck.get("epoch", ck.get("source_epoch")),
         "step": ck.get("step", ck.get("source_step")),
         "soup_alpha": meta_alpha if meta_alpha is not None else ck.get("alpha"),
         "classes": len(cl),
         "parameters": n_params,
         "tensors": n_tensors,
+        "norm": norm,
+        "glyph_scale": ck_args.get("glyph_scale", "band"),
         "normalisation": {"mean": list(args.mean), "std": list(args.std)},
         "transformers_class": "PPOCRV6SmallRecForTextRecognition",
         "exported_by": os.path.relpath(os.path.abspath(__file__), root),
@@ -182,7 +199,14 @@ def main():
     for k in ("recipe", "source_checkpoint", "source_epoch", "source_step",
               "held_out_median_exact"):
         if k in ck:
-            meta[k] = ck[k]
+            val = ck[k]
+            if isinstance(val, str) and os.path.isabs(val):
+                try:
+                    rel = os.path.relpath(val, root)
+                    val = rel if not rel.startswith("..") else os.path.basename(val)
+                except ValueError:
+                    val = os.path.basename(val)
+            meta[k] = val
 
     with open(os.path.join(out, "finetune_meta.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=1)

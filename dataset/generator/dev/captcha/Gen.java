@@ -284,14 +284,15 @@ public final class Gen {
 
     /* ================================================================== options */
 
-    /** Command line: {@code outDir}, {@code count} and the optional {@code --jobs N}. */
-    private record Options(Path out, int count, int jobs) {
+    /** Command line: {@code outDir}, {@code count} and optional {@code --jobs N}, {@code --only text}. */
+    private record Options(Path out, int count, int jobs, String only) {
     }
 
     private static Options options(String[] args) {
         Path out = Paths.get("out");
         int count = 100;
         Integer jobs = null;
+        String only = null;
         List<String> positional = new ArrayList<>();
         for (int i = 0; i < args.length; i++) {
             String a = args[i];
@@ -302,6 +303,13 @@ public final class Gen {
                 jobs = Integer.parseInt(args[++i]);
             } else if (a.startsWith("--jobs=")) {
                 jobs = Integer.parseInt(a.substring("--jobs=".length()));
+            } else if (a.equals("--only")) {
+                if (i + 1 >= args.length) {
+                    throw new IllegalArgumentException("--only needs a substring");
+                }
+                only = args[++i];
+            } else if (a.startsWith("--only=")) {
+                only = a.substring("--only=".length());
             } else if (a.equals("--help") || a.equals("-h")) {
                 usage();
                 System.exit(0);
@@ -322,7 +330,7 @@ public final class Gen {
         if (j < 1) {
             throw new IllegalArgumentException("--jobs must be 1 or more");
         }
-        return new Options(out, count, j);
+        return new Options(out, count, j, only);
     }
 
     /** One worker per logical processor, capped so a huge machine cannot melt the box. */
@@ -331,11 +339,12 @@ public final class Gen {
     }
 
     private static void usage() {
-        System.err.println("usage: dev.captcha.Gen [outDir] [count] [--jobs N]");
+        System.err.println("usage: dev.captcha.Gen [outDir] [count] [--jobs N] [--only text]");
         System.err.println("  outDir   where the dataset is written (default: out)");
         System.err.println("  count    samples per captcha type (default: 100)");
         System.err.println("  --jobs   worker threads (default: number of processors, "
                 + "max " + MAX_DEFAULT_JOBS + "; 1 = the old sequential run)");
+        System.err.println("  --only   render only types whose plugin/id contains this text");
     }
 
     /* ==================================================================== types */
@@ -430,7 +439,7 @@ public final class Gen {
         System.out.printf("%-28s %-16s %6s  %s%n", "PLUGIN", "CAPTCHA", "COUNT", "SIZE");
         System.out.println("-".repeat(78));
 
-        List<TypeJob> types = plan(out, count);
+        List<TypeJob> types = plan(out, count, opt.only);
         long t0 = System.nanoTime();
         render(types, count, jobs);
         long t1 = System.nanoTime();
@@ -465,13 +474,16 @@ public final class Gen {
     }
 
     /** One entry per captcha type, in the discovery order, with its output folder ready. */
-    private static List<TypeJob> plan(Path out, int count) throws IOException {
+    private static List<TypeJob> plan(Path out, int count, String only) throws IOException {
         List<TypeJob> types = new ArrayList<>();
         for (Map.Entry<String, Supplier<Cg>> e : TYPES.entrySet()) {
             String[] parts = e.getKey().split("\\|");
             String key = (parts[0] + "/" + parts[1]).toLowerCase();
             if (EXCLUDE_TYPE_IDS.contains(key)) {
                 System.err.printf("[gen] excluded %s — not OCR training data%n", e.getKey());
+                continue;
+            }
+            if (only != null && !key.contains(only.toLowerCase())) {
                 continue;
             }
             Path dir = out.resolve(parts[0]).resolve(parts[1]);

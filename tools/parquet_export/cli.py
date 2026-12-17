@@ -1,6 +1,8 @@
 import argparse
+import json
 import sys
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 from paths import REPO
@@ -18,8 +20,16 @@ DEFAULT_OUT_DIR = REPO_ROOT / "build" / "parquet"
 DEFAULT_REPO_ID = "Titlehhhh/captchaocr-dataset"
 
 DEFAULT_TARGET_MB = 250
+INVENTORY_PATH = REPO_ROOT / "dataset" / "dataset_inventory.json"
 
 DATA_PREFIX = "data"
+
+
+def load_inventory_types(path: Path = INVENTORY_PATH) -> set[str] | None:
+    if not path.is_file():
+        return None
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return {t["type_id"] for t in data.get("types", [])}
 
 EXIT_NO_AUTH = 2
 
@@ -71,8 +81,8 @@ def print_plan(index: DatasetIndex, shards: list[list[Sample]], target_bytes: in
 
 
 def export(data_dir: Path, out_dir: Path, target_bytes: int,
-           quiet: bool = False) -> ExportResult:
-    index = build_index(data_dir)
+           quiet: bool = False, allowed_types: set[str] | None = None) -> ExportResult:
+    index = build_index(data_dir, allowed_types=allowed_types)
     if not index.samples:
         raise RuntimeError(f"no samples found under {data_dir}")
     if index.missing_png:
@@ -100,7 +110,7 @@ def export(data_dir: Path, out_dir: Path, target_bytes: int,
         log(f"  shard {number + 1}/{total}: {path.name} — {len(chunk):,} rows, "
             f"{size:,} B ({human_bytes(size)})  [{rows_done:,}/{total_rows:,}]")
 
-    readme = build_readme(index, written, regeneration_date="2026-10-24")
+    readme = build_readme(index, written, regeneration_date=date.today().isoformat())
     (out_dir / "README.md").write_text(readme, encoding="utf-8", newline="\n")
 
     log("")
@@ -139,6 +149,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--token", default=None,
                         help="HF token (default: $HF_TOKEN, the stored CLI token, or "
                              ".hf-cache/token)")
+    parser.add_argument("--all-types", action="store_true",
+                        help="export all local types instead of only dataset_inventory.json")
     return parser.parse_args(argv)
 
 
@@ -148,8 +160,10 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = args.out.resolve()
     target_bytes = max(1, int(args.target_mb)) * 1024 * 1024
 
+    allowed_types = None if args.all_types else load_inventory_types()
+
     if args.dry_run:
-        index = build_index(data_dir)
+        index = build_index(data_dir, allowed_types=allowed_types)
         if not index.samples:
             raise RuntimeError(f"no samples found under {data_dir}")
         shards = plan_shards(index.samples, target_bytes)
@@ -175,10 +189,13 @@ def main(argv: list[str] | None = None) -> int:
             warn("no HF token found: set HF_TOKEN or pass --token", "WARNING")
             return EXIT_NO_AUTH
         api = api_for(token)
-        return upload(api, args.repo_id, out_dir, DEFAULT_DATA_DIR,
-                      DEFAULT_TARGET_MB * 1024 * 1024, export)
 
-    export(data_dir, out_dir, target_bytes)
+        def export_fn(d, o, tb):
+            return export(d, o, tb, allowed_types=allowed_types)
+
+        return upload(api, args.repo_id, out_dir, data_dir, target_bytes, export_fn)
+
+    export(data_dir, out_dir, target_bytes, allowed_types=allowed_types)
     return EXIT_OK
 
 

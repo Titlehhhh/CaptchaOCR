@@ -76,12 +76,15 @@ def find_label_files(data_dir: Path) -> list[tuple[str, Path]]:
     return found
 
 
-def build_index(data_dir: Path) -> DatasetIndex:
+def build_index(data_dir: Path, allowed_types: set[str] | None = None) -> DatasetIndex:
     index = DatasetIndex()
     for tree, labels_path in find_label_files(data_dir):
         type_id = labels_path.parent.relative_to(data_dir).as_posix()
         if not type_id.startswith(tree + "/"):
             type_id = f"{tree}/{type_id}"
+        if allowed_types is not None and type_id not in allowed_types:
+            warn(f"type not in dataset_inventory allowlist, skipped: {type_id}", "WARNING")
+            continue
         info = TypeInfo(tree=tree, type_id=type_id, plugin="", captcha="",
                         labels_path=labels_path)
         with open(labels_path, encoding="utf-8") as handle:

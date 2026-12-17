@@ -1,0 +1,29 @@
+CaptchaOCR notices
+
+The MIT licence in LICENSE covers the code in this repository (the Java
+generators, the checkers, the training and publishing code, the web demo) and
+its documentation. It covers neither the dataset images nor the published
+model weights.
+
+Dataset images
+--------------
+Every image in the dataset was produced by this project's own generators, but
+it reproduces the rendering of a third-party Minecraft anti-bot plugin. The
+licence of each row is the licence of the plugin it came from. Some plugins are
+GPL-3.0 or AGPL-3.0, and several have no licence grant at all (all rights
+reserved). The per-plugin breakdown is in the dataset card and LICENSE file on
+Hugging Face:
+https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset
+Every label row also carries its provenance in the "source" field of
+labels.jsonl. Anyone using the dataset must comply with the licence of the
+plugin each row came from.
+
+Published model weights
+-----------------------
+The fine-tuned PP-OCRv6 weights are released under Apache-2.0 on Hugging Face:
+https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium
+They are trained on a dataset with mixed per-plugin licences, so the same
+caveat applies to any downstream use of the weights.
+
+Reference screenshots of third-party plugins (real_shots/) are not published:
+they are not part of the dataset and not part of this repository.
