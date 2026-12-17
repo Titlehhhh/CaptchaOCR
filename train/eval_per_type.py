@@ -75,9 +75,27 @@ def load_vocab():
     raise FileNotFoundError("no cached 18,762-entry character list found")
 
 
+def load_checkpoint(path, device):
+    import torch
+
+    from transformers import PPOCRV6SmallRecForTextRecognition
+
+    ck = torch.load(path, map_location="cpu", weights_only=False)
+    model = PPOCRV6SmallRecForTextRecognition.from_pretrained(
+        "PaddlePaddle/PP-OCRv6_medium_rec_safetensors")
+    init_w = ck["model"].get("head.head.weight")
+    if init_w is not None and init_w.shape[0] != model.head.head.out_features:
+        old_head = model.head.head
+        model.head.head = torch.nn.Linear(old_head.in_features, init_w.shape[0], bias=True)
+    model.load_state_dict(ck["model"])
+    return model.eval().to(device), path
+
+
 def load_model(repo_id, device):
     from transformers import PPOCRV6SmallRecForTextRecognition
 
+    if os.path.isfile(repo_id):
+        return load_checkpoint(repo_id, device)
     snap = find_model_snapshot(repo_id)
     model = PPOCRV6SmallRecForTextRecognition.from_pretrained(
         snap or repo_id, local_files_only=bool(snap))
@@ -211,6 +229,9 @@ def main():
     ap.add_argument("--batch-size", type=int, default=64)
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--out", default=None, help="write JSON results here")
+    ap.add_argument("--checkpoint", default=None,
+                    help="local .pt checkpoint to evaluate as well")
+    ap.add_argument("--checkpoint-name", default="checkpoint")
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args()
 
@@ -231,6 +252,9 @@ def main():
         ap.error("unknown modes: %s" % ", ".join(bad))
     models = ([m.strip() for m in args.models.split(",") if m.strip()]
               if args.models else [args.model])
+    if args.checkpoint:
+        MODELS[args.checkpoint_name] = args.checkpoint
+        models.append(args.checkpoint_name)
     tta_views = [v.strip() for v in args.tta_views.split(",") if v.strip()]
 
     device = torch.device(args.device if args.device != "auto" else
