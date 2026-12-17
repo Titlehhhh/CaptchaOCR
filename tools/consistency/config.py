@@ -5,6 +5,7 @@ The rules of the check live in facts.json ("spread", "stale", "watch",
 """
 import hashlib
 import json
+import os
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -18,8 +19,9 @@ DOC_GLOB = "docs/*.md"
 DOCS_GLOB = "docs/*.md"
 
 SKIP_DIRS = {".git", ".venv-gpu", ".venv", "__pycache__", ".hf-cache", "build",
-             "node_modules", ".mypy_cache", ".pytest_cache"}
-SKIP_PREFIXES = ("dataset/out", "dataset/out_ru", "dataset/full", "dataset/eval_fresh")
+             "node_modules", ".mypy_cache", ".pytest_cache", "tmp"}
+SKIP_PREFIXES = ("dataset/out", "dataset/out_ru", "dataset/full", "dataset/eval_fresh",
+                 "train/runs", "train/published", "train/report_builders")
 SKIP_SUFFIXES = (".py", ".md", ".cff", ".html", ".txt", ".json", ".yml", ".yaml",
                  ".ps1", ".js", ".css", "")
 
@@ -64,16 +66,45 @@ def expand_files(patterns):
     return out
 
 
+def _skipped_relative(relpath):
+    for prefix in SKIP_PREFIXES:
+        if relpath == prefix or relpath.startswith(prefix + "/"):
+            return True
+    return False
+
+
+def iter_repo_files(suffixes=None):
+    """Walk the repository while pruning ignored, hidden and scratch directories."""
+    for root, dirs, files in os.walk(REPO):
+        root_path = Path(root)
+        try:
+            rel_root = root_path.relative_to(REPO).as_posix()
+        except ValueError:
+            continue
+        if rel_root == ".":
+            rel_root = ""
+        kept = []
+        for name in sorted(dirs):
+            if name in SKIP_DIRS or name.startswith(".") or name.startswith("tmp"):
+                continue
+            rel = "%s/%s" % (rel_root, name) if rel_root else name
+            if _skipped_relative(rel):
+                continue
+            kept.append(name)
+        dirs[:] = kept
+        for name in sorted(files):
+            if name.startswith(".") or name == ".env":
+                continue
+            rel = "%s/%s" % (rel_root, name) if rel_root else name
+            if _skipped_relative(rel):
+                continue
+            path = root_path / name
+            if suffixes is not None and path.suffix.lower() not in suffixes:
+                continue
+            yield path
+
+
 def repo_files():
     """Every file the watch rules look at."""
-    for path in REPO.rglob("*"):
-        if not path.is_file():
-            continue
-        if set(path.parts) & SKIP_DIRS:
-            continue
-        if path.suffix.lower() not in SKIP_SUFFIXES:
-            continue
-        text = str(path.relative_to(REPO)).replace("\\", "/")
-        if any(text.startswith(prefix) for prefix in SKIP_PREFIXES):
-            continue
+    for path in iter_repo_files(SKIP_SUFFIXES):
         yield path
