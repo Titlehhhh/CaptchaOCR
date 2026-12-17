@@ -55,8 +55,14 @@ def _logaddexp(a, b):
     return m + math.log(math.exp(a - m) + math.exp(b - m))
 
 
-def ctc_prefix_beam_search(logp, vocab, beam_width=5, allowed=None):
-    """Beam-search CTC decode. logp: (T, C) log-probabilities."""
+def ctc_prefix_beam_search(logp, vocab, beam_width=5, allowed=None,
+                           min_len=None, max_len=None):
+    """Beam-search CTC decode. logp: (T, C) log-probabilities.
+
+    ``allowed`` restricts characters to the given class indices (blank is
+    always kept).  ``min_len``/``max_len`` filter final prefixes by length;
+    prefixes longer than ``max_len`` are pruned during the search.
+    """
     if logp.dim() == 3:
         logp = logp[0]
     logp = logp.detach().float().cpu()
@@ -64,18 +70,29 @@ def ctc_prefix_beam_search(logp, vocab, beam_width=5, allowed=None):
     if beam_width <= 1:
         return greedy_decode(logp.unsqueeze(0), vocab, allowed=allowed)[0]
     beam = {(): (0.0, NEG_INF)}
-    k_top = min(classes, beam_width * 3 + 4)
+    blank = int(vocab.blank)
+    if allowed is not None:
+        idx_all = [int(i) for i in _allowed_indices(allowed, vocab) if int(i) != blank
+                   and 0 <= int(i) < classes]
+        if not idx_all:
+            return ""
+        allowed_t = torch.tensor(idx_all, dtype=torch.long)
+        k_top = min(len(idx_all), beam_width * 3 + 4)
+    else:
+        allowed_t = None
+        k_top = min(classes, beam_width * 3 + 4)
     for t in range(t_len):
         lp = logp[t]
-        if allowed is not None:
-            idx = _allowed_indices(allowed, vocab)
-            mask = torch.full_like(lp, NEG_INF)
-            mask[idx] = lp[idx]
-            lp = mask
-        blank_lp = float(lp[vocab.blank])
-        topv, topi = torch.topk(lp, k=k_top)
-        cand = [(int(i), float(v)) for v, i in zip(topv, topi)
-                if int(i) != vocab.blank]
+        blank_lp = float(lp[blank])
+        if allowed_t is not None:
+            vals = lp[allowed_t]
+            topv, topi = torch.topk(vals, k=k_top)
+            cand = [(idx_all[int(j)], float(v))
+                    for v, j in zip(topv, topi)]
+        else:
+            topv, topi = torch.topk(lp, k=k_top)
+            cand = [(int(i), float(v)) for v, i in zip(topv, topi)
+                    if int(i) != blank]
         nxt = {}
 
         def add(prefix, pb, pnb):
@@ -86,15 +103,66 @@ def ctc_prefix_beam_search(logp, vocab, beam_width=5, allowed=None):
             ptot = _logaddexp(pb, pnb)
             add(prefix, ptot + blank_lp, NEG_INF)
             for idx, lp_k in cand:
+                can_extend = max_len is None or len(prefix) + 1 <= max_len
                 if prefix and prefix[-1] == idx:
                     add(prefix, NEG_INF, pnb + lp_k)
-                    add(prefix + (idx,), NEG_INF, pb + lp_k)
-                else:
+                    if can_extend:
+                        add(prefix + (idx,), NEG_INF, pb + lp_k)
+                elif can_extend:
                     add(prefix + (idx,), NEG_INF, ptot + lp_k)
         beam = dict(sorted(nxt.items(),
                            key=lambda kv: _logaddexp(*kv[1]), reverse=True)[:beam_width])
-    best = max(beam.items(), key=lambda kv: _logaddexp(*kv[1]))
+    items = list(beam.items())
+    if min_len is not None or max_len is not None:
+        in_range = [(prefix, probs) for prefix, probs in items
+                    if (min_len is None or len(prefix) >= min_len)
+                    and (max_len is None or len(prefix) <= max_len)]
+        if in_range:
+            items = in_range
+    best = max(items, key=lambda kv: _logaddexp(*kv[1]))
     return vocab.decode(best[0])
+
+
+def _apply_view(px, view):
+    if view == "id":
+        return px
+    if view == "hflip":
+        return torch.flip(px, dims=(-1,))
+    if view.startswith("shift"):
+        dx = int(view[len("shift"):])
+        if dx == 0:
+            return px
+        out = torch.zeros_like(px)
+        if dx > 0:
+            out[..., dx:] = px[..., :-dx]
+        else:
+            out[..., :dx] = px[..., -dx:]
+        return out
+    if view.startswith("vshift"):
+        dy = int(view[len("vshift"):])
+        if dy == 0:
+            return px
+        out = torch.zeros_like(px)
+        if dy > 0:
+            out[..., dy:, :] = px[..., :-dy, :]
+        else:
+            out[..., :dy, :] = px[..., -dy:, :]
+        return out
+    if view.startswith("contrast"):
+        factor = float(view[len("contrast"):])
+        return px * factor
+    raise ValueError("unknown TTA view %r" % (view,))
+
+
+def forward_logits_tta(model, px, views=("id", "shift-2", "shift+2")):
+    """Average raw logits over mild views of the normalised canvas batch."""
+    views = list(views) if views else ["id"]
+    total = None
+    for view in views:
+        vx = _apply_view(px, view)
+        logits = forward_logits(model, vx).float()
+        total = logits if total is None else total + logits
+    return total / len(views)
 
 
 def build_split(args, vocab):
@@ -115,21 +183,35 @@ def build_split(args, vocab):
 
 
 @torch.no_grad()
-def evaluate(model, loader, vocab, device, amp=True, beam_width=0):
+def evaluate(model, loader, vocab, device, amp=True, beam_width=0,
+             type_policy=None, tta_views=None):
     model.eval()
     per_type = {}
     for batch in loader:
         px = batch["images"].to(device, non_blocking=True)
         with torch.autocast("cuda", dtype=torch.float16, enabled=amp and device.type == "cuda"):
-            logits = forward_logits(model, px)
+            if tta_views:
+                logits = forward_logits_tta(model, px, tta_views)
+            else:
+                logits = forward_logits(model, px)
         logp = F.log_softmax(logits.float(), dim=-1)
         preds = []
         for b in range(logp.shape[0]):
+            idx = int(batch["indices"][b])
+            type_id = batch["types"][b]
+            allowed = None
+            min_len, max_len = None, None
+            if type_policy is not None:
+                allowed = type_policy.allowed_indices(type_id, vocab)
+                min_len, max_len = type_policy.length_bounds(type_id)
             sample_logp = logp[b]
             if beam_width > 1:
-                preds.append(ctc_prefix_beam_search(sample_logp, vocab, beam_width=beam_width))
+                preds.append(ctc_prefix_beam_search(
+                    sample_logp, vocab, beam_width=beam_width, allowed=allowed,
+                    min_len=min_len, max_len=max_len))
             else:
-                preds.append(greedy_decode(sample_logp.unsqueeze(0), vocab)[0])
+                preds.append(greedy_decode(sample_logp.unsqueeze(0), vocab,
+                                           allowed=allowed)[0])
         for i, (idx, t) in enumerate(zip(batch["indices"], batch["types"])):
             item = loader.dataset.items[idx]
             accumulate_type(per_type, t, preds[i], item["text"])

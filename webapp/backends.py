@@ -6,6 +6,11 @@ import sys
 
 from filepaths import ROOT, TRAIN
 
+try:
+    import type_policy as _type_policy
+except ImportError:  # imported as webapp.backends from the repository root
+    from webapp import type_policy as _type_policy
+
 def _ck(path):
     return os.path.join(ROOT, path)
 
@@ -177,7 +182,12 @@ def geometric_mean(values):
         return 0.0
     return float(np.exp(np.mean(np.log(np.clip(values, 1e-6, 1.0)))))
 
-def greedy_decode(probs, blank, decode):
+def greedy_decode(probs, blank, decode, allowed=None):
+    if allowed is not None:
+        idx = sorted(set(int(i) for i in allowed) | {int(blank)})
+        masked = torch.zeros_like(probs)
+        masked[..., idx] = probs[..., idx]
+        probs = masked / masked.sum(dim=-1, keepdim=True).clamp_min(1e-12)
     best = probs.argmax(dim=-1)
     best_p = probs.max(dim=-1).values
     idxs, confs = [], []
@@ -265,7 +275,26 @@ class PPOCRBackend(Backend):
                 out.append(self.character_list[i])
         return "".join(out)
 
-    def predict(self, img_rgb, roi):
+    def _allowed_for_type(self, type_id):
+        if not type_id:
+            return None
+        policy = _type_policy.lookup_type_policy(type_id)
+        if not policy:
+            return None
+        out = []
+        for i, ch in enumerate(self.character_list):
+            if i != self.blank and ch in policy["charset"] and i not in out:
+                out.append(i)
+        return out or None
+
+    def _finish(self, result, type_id):
+        if type_id:
+            solved = _type_policy.solve_answer(result.get("text"), type_id)
+            if solved is not None:
+                result["answer"] = solved
+        return result
+
+    def predict(self, img_rgb, roi, type_id=None):
         import torch
 
         canvas, _w = ppocr_prepare(img_rgb, roi, norm=self.norm,
@@ -279,7 +308,9 @@ class PPOCRBackend(Backend):
                 enc = self.model.head.encoder(h).last_hidden_state
                 logits = self.model.head.head(enc)
             probs = torch.softmax(logits.float(), dim=-1)[0]
-        return greedy_decode(probs, self.blank, self.decode_indices)
+        result = greedy_decode(probs, self.blank, self.decode_indices,
+                               allowed=self._allowed_for_type(type_id))
+        return self._finish(result, type_id)
 
     def predict_batch(self, items):
         import numpy as np
@@ -288,11 +319,18 @@ class PPOCRBackend(Backend):
         if not items:
             return []
         canvases = []
-        for img_rgb, roi in items:
+        type_ids = []
+        for item in items:
+            if len(item) == 2:
+                img_rgb, roi = item
+                type_id = None
+            else:
+                img_rgb, roi, type_id = item
             canvas, _w = ppocr_prepare(img_rgb, roi, norm=self.norm,
                                        glyph_scale=self.glyph_scale,
                                        no_roi_mode=self.no_roi_mode)
             canvases.append(canvas)
+            type_ids.append(type_id)
         px = torch.from_numpy(np.stack(canvases)).to(self.device)
         with torch.no_grad():
             with torch.autocast("cuda", dtype=torch.float16,
@@ -303,7 +341,10 @@ class PPOCRBackend(Backend):
             probs = torch.softmax(logits.float(), dim=-1)
         out = []
         for i in range(probs.shape[0]):
-            out.append(greedy_decode(probs[i], self.blank, self.decode_indices))
+            type_id = type_ids[i]
+            result = greedy_decode(probs[i], self.blank, self.decode_indices,
+                                   allowed=self._allowed_for_type(type_id))
+            out.append(self._finish(result, type_id))
         return out
 
 class CRNNBackend(Backend):
@@ -333,7 +374,7 @@ class CRNNBackend(Backend):
             "glyph_height": CRNN_GLYPH_HEIGHT,
         }
 
-    def predict(self, img_rgb, roi):
+    def predict(self, img_rgb, roi, type_id=None):
         import torch
 
         arr, _w = crnn_prepare(img_rgb, roi)

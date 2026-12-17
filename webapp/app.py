@@ -258,7 +258,7 @@ class Handler(BaseHTTPRequestHandler):
         crop_meta = {}
         try:
             if roi:
-                result = app.predict(img, roi)
+                result = app.predict(img, roi, row.get("_type") if row else None)
                 crop_meta = {"crop_method": "roi (labels.jsonl)", "crop_box": list(roi)}
             else:
                 result, crop_meta = app.predict_frame(img, row.get("_type") if row else None)
@@ -280,6 +280,7 @@ class Handler(BaseHTTPRequestHandler):
 
         payload = {
             "text": pred,
+            "answer": result.get("answer"),
             "confidence": result["confidence"],
             "per_char": result["per_char"],
             "ground_truth": ground_truth,

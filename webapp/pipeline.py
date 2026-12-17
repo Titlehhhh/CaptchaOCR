@@ -29,28 +29,34 @@ def norm_text(s):
         return ""
     return "".join(ch for ch in str(s) if ch.isalnum() or ch in "+-*/=")
 
-def _views(img_rgb, cands):
+def _views(img_rgb, cands, type_id=None):
     from PIL import Image
 
     views = []
     for c in cands:
         if c.image is not None:
             view = Image.fromarray(c.image)
-            views.append((view, [0, 0, view.width, view.height]))
+            box = [0, 0, view.width, view.height]
         elif c.box:
-            views.append((img_rgb, c.box))
+            view, box = img_rgb, c.box
         else:
-            views.append((img_rgb, None))
+            view, box = img_rgb, None
+        if type_id is None:
+            views.append((view, box))
+        else:
+            views.append((view, box, type_id))
     return views
 
-def read_candidates(backend, img_rgb, cands):
+def read_candidates(backend, img_rgb, cands, type_id=None):
     if not cands:
         return None, []
-    views = _views(img_rgb, cands)
+    views = _views(img_rgb, cands, type_id=type_id)
     if hasattr(backend, "predict_batch"):
         results = backend.predict_batch(views)
     else:
-        results = [backend.predict(v, r) for v, r in views]
+        results = [backend.predict(v, r, t) if t is not None
+                   else backend.predict(v, r)
+                   for v, r, *rest in views for t in [rest[0] if rest else None]]
     votes = {}
     tried = []
     for c, res in zip(cands, results):
@@ -74,8 +80,8 @@ def read_candidates(backend, img_rgb, cands):
                key=lambda v: (v["confidence"] * (0.05 + 0.95 * v["shape"]), v["votes"]))
     return best, tried
 
-def vote_frame(backend, img_rgb, cands, strip_conf=0.99):
-    best, tried = read_candidates(backend, img_rgb, cands)
+def vote_frame(backend, img_rgb, cands, strip_conf=0.99, type_id=None):
+    best, tried = read_candidates(backend, img_rgb, cands, type_id=type_id)
     if best is None:
         return None, {"crop_method": None, "crop_box": None, "crop_votes": 0,
                       "crop_candidates": 0, "crop_tried": [],
@@ -84,7 +90,7 @@ def vote_frame(backend, img_rgb, cands, strip_conf=0.99):
     if best["confidence"] < strip_conf:
         strips = cropper.strip_candidates(img_rgb)
         if strips:
-            sbest, stried = read_candidates(backend, img_rgb, strips)
+            sbest, stried = read_candidates(backend, img_rgb, strips, type_id=type_id)
             strips_used = len(strips)
             tried = tried + stried
             if sbest is not None and sbest["confidence"] > best["confidence"]:
@@ -204,12 +210,13 @@ class App:
         cands = cropper.candidates(img_rgb, type_id=type_id,
                                     limit=self.args.crop_limit)
         best, meta = vote_frame(self.backend, img_rgb, cands,
-                                 strip_conf=self.args.crop_conf)
+                                 strip_conf=self.args.crop_conf,
+                                 type_id=type_id)
         if best is None:
             raise RuntimeError("the cropper proposed nothing")
         return best["result"], meta
 
-    def predict(self, img_rgb, roi):
+    def predict(self, img_rgb, roi, type_id=None):
         if not self.ready.wait(timeout=300):
             raise RuntimeError("the model is still loading")
         if self.backend is None:
@@ -218,7 +225,7 @@ class App:
             raise RuntimeError(self.error or "no model loaded")
         with self.lock:
             try:
-                return self.backend.predict(img_rgb, roi)
+                return self.backend.predict(img_rgb, roi, type_id)
             except RuntimeError as exc:
                 if "out of memory" not in str(exc).lower():
                     raise
@@ -229,7 +236,7 @@ class App:
                 self.backend.device = "cpu"
                 self.backend.model.to("cpu")
                 try:
-                    return self.backend.predict(img_rgb, roi)
+                    return self.backend.predict(img_rgb, roi, type_id)
                 finally:
                     self.backend.model.to(old)
                     self.backend.device = old

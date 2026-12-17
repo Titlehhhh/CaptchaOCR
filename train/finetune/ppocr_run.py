@@ -78,6 +78,10 @@ def build_parser():
                     help="weight of the CTC-KL distillation loss when --teacher-ckpt is set")
     ap.add_argument("--beam-width", type=int, default=0,
                     help="CTC prefix beam width for evaluation/decode (0 = greedy)")
+    ap.add_argument("--type-aware-decode", action="store_true",
+                    help="use per-type alphabets and length constraints from type metadata")
+    ap.add_argument("--tta-views", default="",
+                    help="comma-separated TTA views for evaluation (e.g. id,shift-2,shift+2)")
     ap.add_argument("--zero-step", action="store_true", help="only measure the pretrained model")
     ap.add_argument("--eval-only", action="store_true")
     ap.add_argument("--device", default="auto")
@@ -384,9 +388,20 @@ def build_loaders(args, vocab, train_items, eval_items):
     return train_loader, eval_loader
 
 
+def evaluation_options(args):
+    policy = None
+    if getattr(args, "type_aware_decode", False):
+        from webapp import type_policy as policy
+    raw = (getattr(args, "tta_views", "") or "").strip()
+    tta_views = [v.strip() for v in raw.split(",") if v.strip()] if raw else None
+    return policy, tta_views
+
+
 def evaluate_held_out(model, eval_loader, vocab, device, args, heldout_type_ids):
+    type_policy, tta_views = evaluation_options(args)
     per_type = evaluate(model, eval_loader, vocab, device, amp=not args.no_amp,
-                        beam_width=getattr(args, "beam_width", 0))
+                        beam_width=getattr(args, "beam_width", 0),
+                        type_policy=type_policy, tta_views=tta_views)
     val_per = {t: v for t, v in per_type.items() if t in heldout_type_ids}
     return per_type, val_per, aggregate(val_per)
 
