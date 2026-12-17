@@ -7,105 +7,13 @@ from collections import Counter
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from paths import REPO  # noqa: E402
 
+sys.path.insert(0, os.path.join(REPO, "webapp"))
+from numberword import is_numberword_type, self_test as numberword_self_test, spell  # noqa: E402
+
 try:
     from PIL import Image
 except ImportError:
     Image = None
-
-
-
-ONES = {
-    1: "один", 2: "два", 3: "три", 4: "четыре", 5: "пять",
-    6: "шесть", 7: "семь", 8: "восемь", 9: "девять",
-}
-TEENS = {
-    10: "десять", 11: "одиннадцать", 12: "двенадцать", 13: "тринадцать",
-    14: "четырнадцать", 15: "пятнадцать", 16: "шестнадцать", 17: "семнадцать",
-    18: "восемнадцать", 19: "девятнадцать",
-}
-TENS = {
-    20: "двадцать", 30: "тридцать", 40: "сорок", 50: "пятьдесят",
-    60: "шестьдесят", 70: "семьдесят", 80: "восемьдесят", 90: "девяносто",
-}
-HUNDREDS = {
-    100: "сто", 200: "двести", 300: "триста", 400: "четыреста",
-    500: "пятьсот", 600: "шестьсот", 700: "семьсот", 800: "восемьсот",
-    900: "девятьсот",
-}
-
-VALUE_OF = {
-    "один": 1, "два": 2, "три": 3, "четыре": 4, "пять": 5,
-    "шесть": 6, "семь": 7, "восемь": 8, "девять": 9,
-    "десять": 10, "одиннадцать": 11, "двенадцать": 12, "тринадцать": 13,
-    "четырнадцать": 14, "пятнадцать": 15, "шестнадцать": 16, "семнадцать": 17,
-    "восемнадцать": 18, "девятнадцать": 19,
-    "двадцать": 20, "тридцать": 30, "сорок": 40, "пятьдесят": 50,
-    "шестьдесят": 60, "семьдесят": 70, "восемьдесят": 80, "девяносто": 90,
-    "сто": 100, "двести": 200, "триста": 300, "четыреста": 400,
-    "пятьсот": 500, "шестьсот": 600, "семьсот": 700, "восемьсот": 800,
-    "девятьсот": 900,
-}
-
-
-def spell(n):
-    words = []
-    hundreds = (n // 100) * 100
-    rest = n % 100
-    if hundreds:
-        words.append(HUNDREDS[hundreds])
-    if 10 <= rest <= 19:
-        words.append(TEENS[rest])
-    else:
-        tens = (rest // 10) * 10
-        unit = rest % 10
-        if tens:
-            words.append(TENS[tens])
-        if unit:
-            words.append(ONES[unit])
-    return " ".join(words)
-
-
-def parse(text):
-    total = 0
-    for word in text.split():
-        if word not in VALUE_OF:
-            raise ValueError("unknown word: " + word)
-        total += VALUE_OF[word]
-    return total
-
-
-EXPECTED = {
-    1: "один", 2: "два", 5: "пять", 9: "девять",
-    10: "десять", 11: "одиннадцать", 12: "двенадцать", 13: "тринадцать",
-    14: "четырнадцать", 15: "пятнадцать", 16: "шестнадцать", 17: "семнадцать",
-    18: "восемнадцать", 19: "девятнадцать",
-    20: "двадцать", 21: "двадцать один", 30: "тридцать", 31: "тридцать один",
-    40: "сорок", 50: "пятьдесят", 60: "шестьдесят", 70: "семьдесят",
-    80: "восемьдесят", 90: "девяносто", 99: "девяносто девять",
-    100: "сто", 101: "сто один", 110: "сто десять", 111: "сто одиннадцать",
-    120: "сто двадцать", 199: "сто девяносто девять",
-    200: "двести", 300: "триста", 400: "четыреста", 500: "пятьсот",
-    600: "шестьсот", 700: "семьсот", 800: "восемьсот", 900: "девятьсот",
-    999: "девятьсот девяносто девять",
-}
-
-
-def self_test():
-    problems = []
-    seen = {}
-    for n in range(1, 1000):
-        words = spell(n)
-        if parse(words) != n:
-            problems.append(f"round trip failed for {n}: {words!r}")
-        if words in seen:
-            problems.append(f"{n} and {seen[words]} spell the same: {words!r}")
-        seen[words] = n
-    for n, want in EXPECTED.items():
-        got = spell(n)
-        if got != want:
-            problems.append(f"spell({n}) = {got!r}, expected {want!r}")
-    return problems
-
 
 
 NUMBER_WORD_TYPES = {
@@ -133,7 +41,7 @@ def type_dirs(root):
 
 
 def check(root):
-    problems = self_test()
+    problems = numberword_self_test()
     if problems:
         print("!! the checker's own spelling is broken:")
         for p in problems[:20]:
@@ -160,7 +68,7 @@ def check(root):
             if answer is None or text is None:
                 continue
 
-            if rel in NUMBER_WORD_TYPES:
+            if rel in NUMBER_WORD_TYPES or is_numberword_type(rel):
                 n = int(answer)
                 want = spell(n)
                 if text != want:
