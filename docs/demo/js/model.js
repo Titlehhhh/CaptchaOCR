@@ -3,9 +3,9 @@ export const MODELS = [
     id: 'medium',
     label: 'PP-OCRv6 medium',
     meta: '18,762 classes - 19.1M params - 36.6 MB',
-    url: 'https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium_onnx/resolve/a0e4c79282c23601a1f0d9a539ba9babba213107/model_fp16.onnx',
-    charsUrl: 'https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium_onnx/resolve/a0e4c79282c23601a1f0d9a539ba9babba213107/character_list.txt',
-    bytes: 38367706,
+    url: 'https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium_onnx/resolve/957b4a3782a85ea760a09c78b8b1224bdcebb738/model_fp16.onnx',
+    charsUrl: 'https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium_onnx/resolve/957b4a3782a85ea760a09c78b8b1224bdcebb738/character_list.txt',
+    bytes: 38392301,
     classes: 18762
   },
   {
@@ -27,7 +27,7 @@ const ORT_VERSION = '1.31.1';
 const ORT_BASE = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
 // Cache entries are keyed by pinned URL. Bump this when the cache format or the
 // validation rules change (document the bump in docs/DEVELOPMENT.md).
-const CACHE_NAME = 'captchaocr-demo-models-v3';
+const CACHE_NAME = 'captchaocr-demo-models-v4';
 
 function abortError() {
   const error = new Error('Aborted');

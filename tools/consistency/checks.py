@@ -507,14 +507,17 @@ def check_online(facts, issues):
             repo, sha, _filename = match.groups()
             full_repo = "Titlehhhh/%s" % repo
             try:
-                info = fetch_json("https://huggingface.co/api/models/%s" % full_repo)
+                info = fetch_json("https://huggingface.co/api/models/%s/revision/%s"
+                                  % (full_repo, sha))
                 if info.get("sha") != sha:
                     issues.append(Issue("ERROR", "docs/demo/js/model.js",
-                                        "online: pinned commit %s for %s differs from live %s"
+                                        "online: pinned commit %s for %s is not reachable "
+                                        "(revision API returned %s)"
                                         % (sha, full_repo, info.get("sha"))))
                 else:
                     issues.append(Issue("OK", "docs/demo/js/model.js",
-                                        "online: %s pinned to live commit %s" % (full_repo, sha)))
+                                        "online: %s pinned commit %s exists on Hugging Face"
+                                        % (full_repo, sha)))
             except Exception as exc:  # noqa: BLE001
                 issues.append(Issue("ERROR", "docs/demo/js/model.js",
                                     "online: cannot check %s: %s: %s"

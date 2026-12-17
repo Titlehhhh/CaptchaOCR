@@ -82,7 +82,7 @@ URLs change, and note the bump here. To update the demo weights:
 2. Copy the new commit SHA from the `_onnx` repo into the `url` and `charsUrl` in
    `docs/demo/js/model.js`, and update `bytes` if the file size changed. The cached ONNX length is
    validated against `bytes` and the character list against the expected class count; bad cached
-   entries are deleted and refetched. Bump `CACHE_NAME` (currently `captchaocr-demo-models-v3`)
+   entries are deleted and refetched. Bump `CACHE_NAME` (currently `captchaocr-demo-models-v4`)
    when the cache format, validation, or pinned URLs change.
 3. Run `python tools/check_consistency.py`; it checks the pinned URLs and SHAs, model byte sizes,
    ORT version agreement between `model.js` and the CDN script tag, local JS imports, sample
@@ -114,7 +114,9 @@ inventory, README files, `CITATION.cff` and the generated site, looks for number
 an older snapshot, and checks the demo assets (pinned Hugging Face URLs and SHAs, model byte
 sizes, ORT version agreement, local JS imports, sample images, local script/style references and
 no `*.onnx` or `character_list.txt` in the tree). `--strict` also fails on warnings; `--online`
-additionally compares the inventory, dataset revision and pinned demo commits with Hugging Face.
+additionally compares the inventory, dataset revision and pinned demo commits with Hugging Face
+(a pinned commit may be an earlier tested commit of the repo as long as that revision still
+exists on Hugging Face).
 
 Other checkers read local renders and need the dependencies from `requirements.txt`:
 
