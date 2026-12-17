@@ -1,9 +1,10 @@
 # Development
 
-Python 3.13+ is required. `requirements.txt` installs the Python dependencies; on Windows it is
-normally installed into `.venv-gpu` for CUDA work or `.venv` for the demo. Scripts that use only
-the standard library can run with the system Python. All paths below are relative to the
-repository root.
+Python 3.13 is required. `requirements.txt` installs the Python dependencies in one command
+(it includes the PyTorch CUDA index and the wheel also runs on CPU); on Windows it is normally
+installed into `.venv-gpu` for CUDA work or `.venv` for the demo. Scripts that use only the
+standard library can run with the system Python. All paths below are relative to the repository
+root.
 
 ## Repository layout
 
@@ -68,17 +69,25 @@ pinned Hugging Face URL, so a second load comes from the browser cache. Browsers
 Storage fall back to plain network fetches.
 
 `docs/demo/js/model.js` has exactly two entries, medium and small. Their `url` and `charsUrl`
-are pinned to a Hugging Face `resolve/<commit sha>/...` URL; no ONNX or character list lives in
-git (`*.onnx` is ignored). To update the demo weights:
+are pinned to a Hugging Face `resolve/<commit sha>/...` URL; no ONNX weights or `character_list`
+are in the current tree (`*.onnx` is ignored); four earlier ONNX files and `character_list.txt`
+were added in commit 0d3aa0f and remain in earlier git history. The browser cache name is
+`CACHE_NAME` in `model.js`; bump it whenever cached entry format, validation, or the pinned ONNX
+URLs change, and note the bump here. To update the demo weights:
 
 1. Export from the published safetensors repo with
    `python tools/export_demo_onnx.py --repo-id <repo> --upload` (it verifies ONNX output against
    transformers before uploading `model_fp16.onnx`, `character_list.txt` and the repo-owned
    `README.md` card).
 2. Copy the new commit SHA from the `_onnx` repo into the `url` and `charsUrl` in
-   `docs/demo/js/model.js`, and update `bytes` if the file size changed.
-3. Run `python tools/check_consistency.py`; it checks the pinned URLs, sample paths and local
-   script/style references, and fails if any `*.onnx` binary is in the tree.
+   `docs/demo/js/model.js`, and update `bytes` if the file size changed. The cached ONNX length is
+   validated against `bytes` and the character list against the expected class count; bad cached
+   entries are deleted and refetched. Bump `CACHE_NAME` (currently `captchaocr-demo-models-v3`)
+   when the cache format, validation, or pinned URLs change.
+3. Run `python tools/check_consistency.py`; it checks the pinned URLs and SHAs, model byte sizes,
+   ORT version agreement between `model.js` and the CDN script tag, local JS imports, sample
+   paths and local script/style references, and fails if any `*.onnx` or `character_list.txt` is
+   in the tree.
 
 The four model repositories and their repo-owned cards in `tools/hf_model_cards.py`:
 
@@ -102,8 +111,10 @@ python tools/check_consistency.py --quiet
 
 `check_consistency.py` uses the standard library only. It compares `facts.json` with the
 inventory, README files, `CITATION.cff` and the generated site, looks for numbers that belong to
-an older snapshot, and checks the demo assets (pinned Hugging Face URLs, sample images, local
-script/style references and no `*.onnx` binaries in the tree). `--strict` also fails on warnings.
+an older snapshot, and checks the demo assets (pinned Hugging Face URLs and SHAs, model byte
+sizes, ORT version agreement, local JS imports, sample images, local script/style references and
+no `*.onnx` or `character_list.txt` in the tree). `--strict` also fails on warnings; `--online`
+additionally compares the inventory, dataset revision and pinned demo commits with Hugging Face.
 
 Other checkers read local renders and need the dependencies from `requirements.txt`:
 

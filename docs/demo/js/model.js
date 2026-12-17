@@ -5,15 +5,17 @@ export const MODELS = [
     meta: '18,762 classes - 19.1M params - 36.6 MB',
     url: 'https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium_onnx/resolve/a0e4c79282c23601a1f0d9a539ba9babba213107/model_fp16.onnx',
     charsUrl: 'https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium_onnx/resolve/a0e4c79282c23601a1f0d9a539ba9babba213107/character_list.txt',
-    bytes: 38367706
+    bytes: 38367706,
+    classes: 18762
   },
   {
     id: 'small',
     label: 'PP-OCRv6 small',
     meta: '18,762 classes - 5.3M params - 10.2 MB',
-    url: 'https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-small_onnx/resolve/bcfff210f6c655c79e8a2f5c658c92700ed225e5/model_fp16.onnx',
-    charsUrl: 'https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-small_onnx/resolve/bcfff210f6c655c79e8a2f5c658c92700ed225e5/character_list.txt',
-    bytes: 10682282
+    url: 'https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-small_onnx/resolve/02d2d0e9dd104201b01882c5a94f4ef12ddede57/model_fp16.onnx',
+    charsUrl: 'https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-small_onnx/resolve/02d2d0e9dd104201b01882c5a94f4ef12ddede57/character_list.txt',
+    bytes: 10682282,
+    classes: 18762
   }
 ];
 
@@ -23,7 +25,19 @@ export function getModel(id) {
 
 const ORT_VERSION = '1.31.1';
 const ORT_BASE = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
-const CACHE_NAME = 'captchaocr-demo-models-v1';
+// Cache entries are keyed by pinned URL. Bump this when the cache format or the
+// validation rules change (document the bump in docs/DEVELOPMENT.md).
+const CACHE_NAME = 'captchaocr-demo-models-v3';
+
+function abortError() {
+  const error = new Error('Aborted');
+  error.name = 'AbortError';
+  return error;
+}
+
+function throwIfAborted(signal) {
+  if (signal && signal.aborted) throw abortError();
+}
 
 async function openCache() {
   if (typeof caches === 'undefined' || !caches.open) return null;
@@ -43,11 +57,21 @@ async function cacheMatch(cache, url) {
   }
 }
 
-async function cachePut(cache, url, buffer) {
+async function cacheDelete(cache, url) {
   if (!cache) return;
   try {
-    // Copy the buffer so the Response body does not detach the bytes we return.
-    await cache.put(url, new Response(buffer.slice(0), {
+    await cache.delete(url);
+  } catch (e) {
+    // Ignore a cache that cannot be edited.
+  }
+}
+
+async function cachePut(cache, url, buffer, signal) {
+  if (!cache || (signal && signal.aborted)) return;
+  try {
+    // Response copies the ArrayBuffer into the body stream, so the caller's bytes
+    // stay usable without an extra multi-megabyte slice.
+    await cache.put(url, new Response(buffer, {
       headers: { 'Content-Type': 'application/octet-stream' }
     }));
   } catch (e) {
@@ -55,15 +79,49 @@ async function cachePut(cache, url, buffer) {
   }
 }
 
-async function fetchBytes(url, onProgress, cache) {
+function decodeChars(buffer) {
+  const chars = new TextDecoder().decode(new Uint8Array(buffer)).split(/\r?\n/);
+  while (chars.length && chars[chars.length - 1] === '') chars.pop();
+  return chars;
+}
+
+function validChars(chars, model) {
+  return chars.length === model.classes && chars.every((ch) => ch.length > 0);
+}
+
+function validateChars(model) {
+  return (buffer) => {
+    try {
+      return validChars(decodeChars(buffer), model);
+    } catch (e) {
+      return false;
+    }
+  };
+}
+
+function validateWeights(model) {
+  return (buffer) => buffer.byteLength === model.bytes;
+}
+
+async function fetchBytes(url, onProgress, cache, signal, validate) {
+  throwIfAborted(signal);
   const cached = await cacheMatch(cache, url);
   if (cached) {
-    const buffer = await cached.arrayBuffer();
-    if (onProgress) onProgress(buffer.byteLength, buffer.byteLength, true);
-    return { buffer, cached: true };
+    let buffer = null;
+    try {
+      buffer = await cached.arrayBuffer();
+    } catch (e) {
+      buffer = null;
+    }
+    if (buffer && buffer.byteLength > 0 && (!validate || validate(buffer))) {
+      if (onProgress) onProgress(buffer.byteLength, buffer.byteLength, true);
+      return { buffer, cached: true };
+    }
+    await cacheDelete(cache, url);
   }
 
-  const resp = await fetch(url);
+  throwIfAborted(signal);
+  const resp = await fetch(url, signal ? { signal } : undefined);
   if (!resp.ok) throw new Error(`${url}: HTTP ${resp.status}`);
   const total = Number(resp.headers.get('content-length')) || 0;
   let buffer;
@@ -75,6 +133,7 @@ async function fetchBytes(url, onProgress, cache) {
     const chunks = [];
     let received = 0;
     for (;;) {
+      throwIfAborted(signal);
       const { done, value } = await reader.read();
       if (done) break;
       chunks.push(value);
@@ -89,37 +148,77 @@ async function fetchBytes(url, onProgress, cache) {
     }
     buffer = out.buffer;
   }
-  await cachePut(cache, url, buffer);
+  throwIfAborted(signal);
+  if (validate && !validate(buffer)) {
+    throw new Error(`Unexpected content from ${url}`);
+  }
+  await cachePut(cache, url, buffer, signal);
   return { buffer, cached: false };
 }
 
-export async function fetchWithProgress(url, onProgress, cache) {
+export async function fetchWithProgress(url, onProgress, cache, signal) {
   const store = cache === undefined ? await openCache() : cache;
-  const result = await fetchBytes(url, onProgress, store);
+  const result = await fetchBytes(url, onProgress, store, signal);
   return result.buffer;
 }
 
-export async function loadModel(modelId, onProgress, onStage) {
+export async function loadModel(modelId, onProgress, onStage, signal) {
   const model = getModel(modelId);
   const cache = await openCache();
+  throwIfAborted(signal);
 
   if (onStage) onStage('character list');
   const charsResult = await fetchBytes(model.charsUrl, (loaded, total, fromCache) => {
     if (fromCache && onStage) onStage('character list cached');
-  }, cache);
-  const chars = new TextDecoder().decode(new Uint8Array(charsResult.buffer)).split(/\r?\n/);
-  while (chars.length && chars[chars.length - 1] === '') chars.pop();
+  }, cache, signal, validateChars(model));
+  throwIfAborted(signal);
+  const chars = decodeChars(charsResult.buffer);
+  if (!validChars(chars, model)) {
+    await cacheDelete(cache, model.charsUrl);
+    throw new Error('Unexpected character list');
+  }
 
   if (onStage) onStage(await cacheMatch(cache, model.url) ? 'weights cached' : 'runtime and weights');
-  const weights = await fetchBytes(model.url, (loaded, total, fromCache) => {
+  const onWeightsProgress = (loaded, total, fromCache) => {
     if (onProgress) onProgress(loaded, total, fromCache);
-  }, cache);
+  };
+  const weights = await fetchBytes(model.url, onWeightsProgress, cache, signal,
+    validateWeights(model));
+  throwIfAborted(signal);
 
   ort.env.wasm.wasmPaths = ORT_BASE;
   ort.env.wasm.proxy = true;
-  const session = await ort.InferenceSession.create(new Uint8Array(weights.buffer), {
+  throwIfAborted(signal);
+
+  const createSession = (buffer) => ort.InferenceSession.create(new Uint8Array(buffer), {
     executionProviders: ['wasm'],
     graphOptimizationLevel: 'all'
   });
+  let session;
+  try {
+    session = await createSession(weights.buffer);
+  } catch (e) {
+    if (signal && signal.aborted) throw abortError();
+    await cacheDelete(cache, model.url);
+    if (!weights.cached) throw e;
+    // Cached bytes failed to create a session: evict them and refetch once.
+    const fresh = await fetchBytes(model.url, onWeightsProgress, cache, signal,
+      validateWeights(model));
+    throwIfAborted(signal);
+    try {
+      session = await createSession(fresh.buffer);
+    } catch (e2) {
+      await cacheDelete(cache, model.url);
+      throw e2;
+    }
+  }
+  if (signal && signal.aborted) {
+    try {
+      if (session.release) await session.release();
+    } catch (e) {
+      // Ignore a session that is already released.
+    }
+    throw abortError();
+  }
   return { session, chars, model };
 }

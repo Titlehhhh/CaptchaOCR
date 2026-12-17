@@ -53,22 +53,33 @@ export function finishProgress() {
   dom.progress.classList.add('is-done');
 }
 
-export function setBusy(busy) {
+function refreshControls() {
+  const ready = dom.recognize.dataset.ready === 'true';
+  const hasImage = dom.recognize.dataset.hasImage === 'true';
+  const loading = dom.panel.dataset.loading === 'true';
+  const recognizing = dom.panel.dataset.recognizing === 'true';
+  const busy = loading || recognizing;
   dom.panel.setAttribute('aria-busy', busy ? 'true' : 'false');
-  const locked = busy || !dom.recognize.dataset.ready || dom.recognize.dataset.hasImage !== 'true';
-  dom.recognize.disabled = locked;
+  dom.recognize.disabled = busy || !ready || !hasImage;
   dom.file.disabled = busy;
+  dom.modelSelect.disabled = recognizing;
   Array.from(dom.samples.querySelectorAll('button')).forEach((b) => { b.disabled = busy; });
+}
+
+export function setBusy(loading, recognizing) {
+  dom.panel.dataset.loading = loading ? 'true' : 'false';
+  dom.panel.dataset.recognizing = recognizing ? 'true' : 'false';
+  refreshControls();
 }
 
 export function setModelLoaded(loaded) {
   dom.recognize.dataset.ready = loaded ? 'true' : 'false';
-  setBusy(false);
+  refreshControls();
 }
 
 export function setHasImage(hasImage) {
   dom.recognize.dataset.hasImage = hasImage ? 'true' : 'false';
-  setBusy(false);
+  refreshControls();
 }
 
 export function showError(message) {

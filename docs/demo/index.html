@@ -62,7 +62,7 @@
     </div>
   </div>
 
-  <p class="note">The recogniser reads one line of text. Dataset samples with a known answer band are cropped to that band. An uploaded image is cropped to its ink bounding box, scaled to 48 px high and padded to 320 px wide. Full frames without a band score lower. Model weights and the character list are not downloaded until you press Load model; they come from Hugging Face and are cached in your browser. This page does not call a captcha-solving service.</p>
+  <p class="note">The recogniser reads one line of text. Dataset samples with a known answer band are cropped to that band; full-frame samples and uploaded images keep the full width, crop to the text row, scale the line to 48 px high and pad to 320 px wide. Full frames without a band score lower. Model weights and the character list are not downloaded until you press Load model; they come from Hugging Face and are cached in your browser. This page does not call a captcha-solving service.</p>
 </main>
 <footer>
   <div class="wrap">Static page, no server. Model weights and the character list are fetched from Hugging Face when you load a model and run locally.</div>
