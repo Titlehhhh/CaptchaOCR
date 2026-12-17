@@ -4,8 +4,12 @@
 #   python -m venv .venv-gpu
 #   .venv-gpu\Scripts\python.exe -m pip install -r requirements.txt
 #
-# torch: сборка с CUDA ставится отдельно из индекса PyTorch:
-#   pip install torch==2.14.1+cu126 --index-url https://download.pytorch.org/whl/cu126
+# torch: сборка с CUDA берётся из индекса PyTorch через --extra-index-url ниже,
+# поэтому весь файл ставится одной командой (и работает в том числе на CPU).
+# Для окружения только на CPU возьмите CPU-сборку того же torch из
+# https://download.pytorch.org/whl/cpu.
+
+--extra-index-url https://download.pytorch.org/whl/cu126
 #
 # Что зачем:
 #   torch, torchvision      — своя модель CRNN+CTC и тренажёр (train/)

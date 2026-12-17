@@ -14,7 +14,7 @@ training recipe is in [Training](TRAINING.md#published-recipe).
 
 What works:
 
-- The dataset reproduces 24 captcha types from 13 plugins: 6 faithful ports, 14 clean-room reimplementations and 4 reconstructed from reference screenshots.
+- The dataset reproduces 27 captcha types from 13 plugins: 6 faithful ports, 17 clean-room reimplementations and 4 reconstructed from reference screenshots.
 - Picking the answer band automatically is more accurate than reading the whole picture (62.26% against 43.57% end to end).
 - The model reads Latin letters, digits and the Cyrillic characters present in the dataset.
 
@@ -28,7 +28,7 @@ What does not:
 
 ## Numbers
 
-Numbers below come from evaluation runs on a closed split of 18 styles: 12 seen styles with
+Numbers below come from evaluation runs on a closed split of 18 styles: 11 seen styles with
 held-out rows and 6 unseen plugins. The measurement scripts live in git history. No new
 evaluation was run for the [metrics page](https://titlehhhh.github.io/CaptchaOCR/#results) or
 for this page.
@@ -51,8 +51,11 @@ End to end, "frame, find the answer band, read it", on 840 frames of the same sp
 
 The cropper is the bottleneck, not the recogniser.
 
-PP-OCRv6 small fine-tuned with the same recipe reaches median exact 0.6925 where medium reaches
-0.8575. Small is not a drop-in replacement for medium.
+In a separate one-stage evaluation on 22 held-out styles (not the same split as the 0.8875
+band evaluation), PP-OCRv6 medium reaches median exact 0.8575 and PP-OCRv6 small 0.6925. The
+published `finetune_meta.json` metadata shows different runs: medium's best checkpoint is epoch
+4, step 2440 (`universal_v1`), small's is epoch 1, step 1788 (`small_kd_all_v2`). Small is not a
+drop-in replacement for medium.
 
 ## Where it fails
 
@@ -67,7 +70,9 @@ each published type.
 ## Browser ONNX builds
 
 The browser demo in `docs/demo/` uses fp16 ONNX exports of the recognisers, fetched from Hugging
-Face and cached in the browser. No ONNX weights live in git. The demo has two models:
+Face and cached in the browser. No ONNX weights or `character_list.txt` are in the current tree;
+four earlier ONNX files and `character_list.txt` were added in commit 0d3aa0f and remain in
+earlier git history. The demo has two models:
 
 | Demo model | Hugging Face repository | Source checkpoint |
 |---|---|---|

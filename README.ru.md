@@ -6,13 +6,13 @@
 
 *Рендеры генераторов проекта, не скриншоты игры. Английская версия: [README.md](README.md).*
 
-[![dataset](https://img.shields.io/badge/dataset-240k_PNG-blue)](https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset)
-[![types](https://img.shields.io/badge/types-24-informational)](https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset)
+[![dataset](https://img.shields.io/badge/dataset-270k_PNG-blue)](https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset)
+[![types](https://img.shields.io/badge/types-27-informational)](https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset)
 [![model](https://img.shields.io/badge/model-PP--OCRv6_medium-orange)](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium)
 ![end-to-end exact](https://img.shields.io/badge/end-to-end_exact-62%25-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT_%2B_upstream-blue)
 
-Нейросеть для распознавания капч Minecraft, обученная на датасете, который повторяет капчи настоящих антибот-плагинов. Java-генераторы в `dataset/generator` и `dataset/generator_ru` повторяют то, что рисуют 13 настоящих плагинов, и выдают 24 типа — 240 000 PNG-картинок, у каждой разметка: что вводит игрок и где строка с кодом. Попробовать модель в браузере можно на [titlehhhh.github.io/CaptchaOCR/demo/](https://titlehhhh.github.io/CaptchaOCR/demo/), а [витрина с галереей и метриками](https://titlehhhh.github.io/CaptchaOCR/) показывает все опубликованные типы и то, как мерили точность.
+Нейросеть для распознавания капч Minecraft, обученная на датасете, который повторяет капчи настоящих антибот-плагинов. Java-генераторы в `dataset/generator` и `dataset/generator_ru` повторяют то, что рисуют 13 настоящих плагинов, и выдают 27 типов — 270 000 PNG-картинок, у каждой разметка: что вводит игрок и где строка с кодом. Четыре опубликованных типа `limbo-photo-3digit` отрендерены Python-генератором, которого нет в этом репозитории, поэтому генераторы в дереве не могут их пересобрать; см. [Локальные рендеры](docs/DATASET.md#local-renders). Попробовать модель в браузере можно на [titlehhhh.github.io/CaptchaOCR/demo/](https://titlehhhh.github.io/CaptchaOCR/demo/), а [витрина с галереей и метриками](https://titlehhhh.github.io/CaptchaOCR/) показывает все опубликованные типы и то, как мерили точность.
 
 [Установка](#установка) · [Использование](#использование) · [Что скачать](#что-скачать) · [Результаты](#результаты) · [Карта репозитория](#карта-репозитория) · [Где ещё почитать](#где-ещё-почитать)
 
@@ -22,10 +22,10 @@
 git clone https://github.com/Titlehhhh/CaptchaOCR
 cd CaptchaOCR
 python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python -m pip install -r requirements.txt
 ```
 
-Нужен Python 3.13 и пакеты из `requirements.txt` (`transformers`, `torch`); GPU не обязателен. Веса модели — чекпоинт на 77 МБ. Генераторам нужен JDK 21.
+Нужен Python 3.13 и пакеты из `requirements.txt` (`transformers`, `torch`); GPU не обязателен. В `requirements.txt` указан `--extra-index-url https://download.pytorch.org/whl/cu126`, поэтому закреплённая CUDA-сборка PyTorch ставится одной командой и работает в том числе на CPU. Для окружения только на CPU поставьте CPU-сборку той же версии PyTorch из <https://download.pytorch.org/whl/cpu>. Веса модели — чекпоинт размером 77 МБ. Генераторам нужен JDK 21. В Linux и macOS вместо `.venv\Scripts\python` используйте `.venv/bin/python`.
 
 ## Использование
 
@@ -44,23 +44,23 @@ with torch.no_grad():
 print(proc.post_process_text_recognition(logits))
 ```
 
-`band.png` — вырезанная строка с кодом. Модель читает строку, а не картинку целиком.
+`band.png` — вырезанная полоса с ответом. Модель читает строку, а не картинку целиком.
 
 ```python
 from huggingface_hub import snapshot_download
 snapshot_download("Titlehhhh/captchaocr-dataset", repo_type="dataset", local_dir="data")
 ```
 
-`image` — байты PNG, `answer` — код, который вводит игрок, `text` — что нарисовано, `roi` — рамка полосы с ответом; у типов без `roi` модель читает картинку целиком. Подробности — в [`docs/DATASET.md`](docs/DATASET.md).
+В каждой строке датасета есть колонки: `image` (байты PNG), `answer` (код, который вводит игрок), `text` (что нарисовано) и `roi` (рамка полосы с ответом); у типов без `roi` модель читает картинку целиком. Подробности — в [`docs/DATASET.md`](docs/DATASET.md).
 
 ## Что скачать
 
-- **Датасет** — [Titlehhhh/captchaocr-dataset](https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset): 24 типа, 240 000 строк, 13 плагинов, 13 parquet-шардов. Запись — картинка, код, который вводит игрок, нарисованный текст и координаты полосы с кодом там, где она есть.
-- **Модель** — [Titlehhhh/captchaocr-ppocrv6-medium](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium): PP-OCRv6 medium, дообученный на этих рендерах, 19.1M параметров, чекпоинт 77 МБ, 18 762 выходных классов. Веса под Apache-2.0.
+- **Датасет** — [Titlehhhh/captchaocr-dataset](https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset): снимок (revision `16f05b6f65889a9aee179c4e62e92fafa2fc99f7`) содержит 27 типов, 270 000 строк, 13 плагинов, 14 parquet-шардов. Запись — картинка, код, который вводит игрок, нарисованный текст и координаты полосы с кодом там, где она есть.
+- **Модель** — [Titlehhhh/captchaocr-ppocrv6-medium](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium): PP-OCRv6 medium, дообученный на этих рендерах, 19.1M параметров, чекпоинт размером 77 МБ, 18 762 выходных классов. Веса под Apache-2.0.
 - **Демо в браузере** — [titlehhhh.github.io/CaptchaOCR/demo/](https://titlehhhh.github.io/CaptchaOCR/demo/): medium-модель и уменьшенный вариант работают прямо во вкладке через ONNX Runtime Web. Нажмите «Load model»; веса скачиваются с Hugging Face и кешируются в браузере.
 - **Витрина с галереей и метриками** — [titlehhhh.github.io/CaptchaOCR/](https://titlehhhh.github.io/CaptchaOCR/): все опубликованные типы с ответом, областью и лицензией.
 - **Локальное демо** — `.venv\Scripts\python webapp\app.py`, затем <http://127.0.0.1:8765/>. При первом запуске скачивает чекпоинт.
-- **OpenAI-совместимый сервер** — `webapp/openai_server.py --port 8000`, затем `POST /v1/chat/completions` с картинкой; `"background": true` возвращает идентификатор задания. См. [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
+- **OpenAI-совместимый сервер** — `.venv\Scripts\python webapp\openai_server.py --port 8000`, затем `POST /v1/chat/completions` с картинкой; `"background": true` возвращает идентификатор задания. См. [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
 
 ## Результаты
 
@@ -72,7 +72,7 @@ snapshot_download("Titlehhhh/captchaocr-dataset", repo_type="dataset", local_dir
 |---:|---:|---:|
 | 66.79% | **62.26%** | 43.57% |
 
-На вырезанных полосах с ответом medium-модель даёт медианный exact 0.8875, micro exact 0.7797 и CER 0.0344. PP-OCRv6 small по тому же рецепту показывает медианный exact 0.6925 против 0.8575 у medium: она примерно в 3.6 раза меньше и хуже на 16.5 пункта, поэтому не является заменой medium один к одному. Что модель умеет и где ошибается — в [`docs/MODEL.md`](docs/MODEL.md#what-works-and-what-does-not).
+На вырезанных полосах с ответом на закрытом разбиении (18 стилей: 11 виденных стилей с отложенными строками и 6 невиданных плагинов) medium-модель даёт медианный exact 0.8875, micro exact 0.7797 и CER 0.0344. В отдельной one-stage оценке на 22 отложенных стилях medium показывает медианный exact 0.8575, а PP-OCRv6 small — 0.6925; это разбиение не совпадает с тем, где получено 0.8875. Small примерно в 3,6 раза меньше и хуже на 16,5 пункта на этом разбиении, поэтому не может напрямую заменить medium. Метаданные обучения показывают разные прогоны: у medium лучший чекпоинт на эпохе 4, шаг 2440 (`universal_v1`), у small — на эпохе 1, шаг 1788 (`small_kd_all_v2`), так что small обучен не по тому же самому рецепту. Что модель умеет и где ошибается — в [`docs/MODEL.md`](docs/MODEL.md#what-works-and-what-does-not).
 
 ## Карта репозитория
 
@@ -96,4 +96,4 @@ snapshot_download("Titlehhhh/captchaocr-dataset", repo_type="dataset", local_dir
 
 ## Лицензия
 
-Код и документация под MIT ([`LICENSE`](LICENSE)), веса модели под Apache-2.0. Картинки датасета наследуют лицензию плагина, который воспроизводят, поэтому набор смешанный и часть плагинов запрещает коммерческое использование. См. [`NOTICE`](NOTICE) и [licence and provenance](docs/DATASET.md#licence-and-provenance). Метаданные цитирования — в [`CITATION.cff`](CITATION.cff).
+Код и документация под MIT ([`LICENSE`](LICENSE)), веса модели под Apache-2.0. Картинки датасета наследуют лицензию плагина, который воспроизводят, поэтому набор смешанный и часть плагинов запрещает коммерческое использование. См. [`NOTICE`](NOTICE) и [лицензии и происхождение](docs/DATASET.md#licence-and-provenance). Метаданные цитирования — в [`CITATION.cff`](CITATION.cff).

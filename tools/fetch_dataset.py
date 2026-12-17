@@ -10,6 +10,7 @@ DEFAULT_REPO_ID = "Titlehhhh/captchaocr-dataset"
 DEFAULT_DEST = os.path.join("dataset", "full")
 LOCAL_CACHE = os.path.join(REPO_ROOT, ".hf-cache")
 INVENTORY_PATH = os.path.join(REPO_ROOT, "dataset", "dataset_inventory.json")
+FACTS_PATH = os.path.join(REPO_ROOT, "facts.json")
 LABEL_KEYS = ("file", "type_id", "tree", "plugin", "captcha", "answer", "text", "prompt",
               "roi", "width", "height", "source")
 
@@ -56,6 +57,16 @@ def human(n):
     return "%.2f MB" % (n / 1048576.0)
 
 
+def shard_count():
+    """Read the published shard count from facts.json instead of hard-coding it."""
+    try:
+        with open(FACTS_PATH, encoding="utf-8") as fh:
+            facts = json.load(fh)
+        return int(facts["dataset"]["published"]["parquet_shards"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def print_plan(args, types, selected, unknown):
     dest = os.path.abspath(args.dest)
     print("CaptchaOCR dataset fetch - plan")
@@ -73,7 +84,9 @@ def print_plan(args, types, selected, unknown):
         total += t["samples"]
     print()
     print("  total       : %d rows in %d types" % (total, len(selected)))
-    print("  source      : 13 parquet shards under data/ on Hugging Face")
+    shards = shard_count()
+    source = ("%d parquet shards" % shards) if shards else "parquet shards"
+    print("  source      : %s under data/ on Hugging Face" % source)
     if len(selected) != len(types):
         print("  note        : parquet shards are downloaded whole, then rows are filtered by type")
     print()

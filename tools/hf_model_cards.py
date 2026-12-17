@@ -125,15 +125,17 @@ Strongest styles on the split: `Krypton/map` 1.000, `ReproductionCAPTCHA` 1.000,
 
 * Styles without an answer band are read as whole frames and score lowest.
 * The automatic cropper is the end-to-end bottleneck, not the recogniser.
-* PP-OCRv6 small is not a drop-in replacement for medium: it loses 16.5 points of median exact.
+* PP-OCRv6 small is not a drop-in replacement for medium: on a separate one-stage evaluation of 22 held-out styles it loses 16.5 points of median exact (0.6925 against 0.8575).
 * On 6 confirmed real server screenshots the production cropper reads 6 of 6.
 
 ## Dataset
 
 [`Titlehhhh/captchaocr-dataset`](https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset) is
-synthetic: every image is a render by this project's Java generators of a captcha drawn by a
-Minecraft anti-bot plugin. The published snapshot holds 24 types from 13 plugins, 240,000 rows
-in 13 parquet shards; 16 types carry an answer-band `roi`.
+synthetic: images are rendered by this project's generators to reproduce captchas drawn by
+Minecraft anti-bot plugins (four `limbo-photo-3digit` types came from a Python generator not in
+the repository; see [docs/DATASET.md](https://github.com/Titlehhhh/CaptchaOCR/blob/main/docs/DATASET.md)).
+The published snapshot (revision `16f05b6f65889a9aee179c4e62e92fafa2fc99f7`) holds 27 types from
+13 plugins, 270,000 rows in 14 parquet shards; 19 types carry an answer-band `roi`.
 
 ## Training
 
@@ -179,11 +181,13 @@ base_model:
 
 # CaptchaOCR PP-OCRv6 small
 
-PP-OCRv6 small fine-tuned on the CaptchaOCR dataset with the same recipe as
-[`Titlehhhh/captchaocr-ppocrv6-medium`](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium).
-It is **not a drop-in replacement** for medium: median exact 0.6925 against 0.8575 on the
-one-stage evaluation (22 held-out styles), about 3.6x smaller and 16.5 points worse. It fails on
-Cyrillic and stylised fonts.
+PP-OCRv6 small fine-tuned on the CaptchaOCR dataset. Training metadata shows a different run
+from [`Titlehhhh/captchaocr-ppocrv6-medium`](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium):
+this checkpoint is epoch 1, step 1788 (`small_kd_all_v2`), while medium is epoch 4, step 2440
+(`universal_v1`). It is **not a drop-in replacement** for medium: median exact 0.6925 against
+0.8575 on the one-stage evaluation (22 held-out styles, a different split from the 0.8875
+answer-band evaluation), about 3.6x smaller and 16.5 points worse. It fails on Cyrillic and
+stylised fonts.
 
 - 5.3M parameters, 18,762 output classes, safetensors
 - Base model: `PaddlePaddle/PP-OCRv6_small_rec_safetensors`
@@ -259,10 +263,11 @@ pretty_name: CaptchaOCR PP-OCRv6 small (ONNX, browser demo)
 
 # CaptchaOCR PP-OCRv6 small - ONNX
 
-ONNX build of PP-OCRv6 small fine-tuned with the same recipe as the medium recogniser, for the
-[browser demo](https://titlehhhh.github.io/CaptchaOCR/demo/) and ONNX Runtime Web.
-It is not a drop-in replacement for medium: median exact 0.6925 against 0.8575 on the one-stage
-evaluation, and it fails on Cyrillic and stylised fonts. Medium:
+ONNX build of PP-OCRv6 small fine-tuned on the CaptchaOCR dataset (a different training run
+from medium: metadata shows epoch 1, step 1788 for small against epoch 4, step 2440 for medium),
+for the [browser demo](https://titlehhhh.github.io/CaptchaOCR/demo/) and ONNX Runtime Web.
+It is not a drop-in replacement for medium: median exact 0.6925 against 0.8575 on a separate
+one-stage evaluation of 22 held-out styles, and it fails on Cyrillic and stylised fonts. Medium:
 [Titlehhhh/captchaocr-ppocrv6-medium](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium).
 Safetensors checkpoint:
 [Titlehhhh/captchaocr-ppocrv6-small](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-small).

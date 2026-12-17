@@ -15,7 +15,7 @@ keywords:
 identifiers:
   - type: url
     value: "https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset"
-    description: "Published dataset (240,000 rows, 24 types, 13 parquet shards)"
+    description: "Published dataset (270,000 rows, 27 types, 14 parquet shards, revision 16f05b6f65889a9aee179c4e62e92fafa2fc99f7)"
   - type: url
     value: "https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium"
     description: "Fine-tuned PP-OCRv6 recogniser (Apache-2.0)"

@@ -78,7 +78,7 @@
           <tr><td>Licences</td><td>mixed per plugin, see <a href="#licence">Licence</a></td></tr>
           <tr><td>Inventory</td><td><code>dataset/dataset_inventory.json</code> in the repository</td></tr>
         </table>
-        <p class="note">A {{facts.dataset.local.extra_type_index}}th locally rendered style, <code data-fact="dataset.local.extra_type_id">{{facts.dataset.local.extra_type_id}}</code>, exists on disk and is not part of the published snapshot.</p>
+        <p class="note">The local render tree has <span data-fact="dataset.local.types_on_disk">{{facts.dataset.local.types_on_disk}}</span> types on disk, matching the published snapshot.</p>
       </div>
     </div>
   </section>
@@ -145,13 +145,13 @@
           <tr><th>Model</th><th class="num">Median exact</th><th class="num">Micro exact</th><th class="num">Median CER</th></tr>
           <tr><td>{{facts.model.family}} {{facts.model.variant}} fine-tuned</td><td class="num" data-fact="metrics.bands.median_exact">{{facts.metrics.bands.median_exact}}</td><td class="num" data-fact="metrics.bands.micro_exact">{{facts.metrics.bands.micro_exact}}</td><td class="num" data-fact="metrics.bands.cer">{{facts.metrics.bands.cer}}</td></tr>
         </table>
-        <h3>Same one-stage recipe, <span data-fact="metrics.one_stage.styles">{{facts.metrics.one_stage.styles}}</span> held-out styles</h3>
+        <h3>One-stage evaluation, <span data-fact="metrics.one_stage.styles">{{facts.metrics.one_stage.styles}}</span> held-out styles</h3>
         <table>
           <tr><th>Model</th><th class="num">Median exact</th><th class="num">Micro exact</th><th class="num">Median CER</th></tr>
           <tr><td>{{facts.model.family}} {{facts.model.variant}} fine-tuned</td><td class="num" data-fact="metrics.one_stage.medium.median_exact">{{facts.metrics.one_stage.medium.median_exact}}</td><td class="num" data-fact="metrics.one_stage.medium.micro_exact">{{facts.metrics.one_stage.medium.micro_exact}}</td><td class="num" data-fact="metrics.one_stage.medium.cer">{{facts.metrics.one_stage.medium.cer}}</td></tr>
           <tr><td>{{facts.model.family}} small fine-tuned</td><td class="num" data-fact="metrics.one_stage.small.median_exact">{{facts.metrics.one_stage.small.median_exact}}</td><td class="num" data-fact="metrics.one_stage.small.micro_exact">{{facts.metrics.one_stage.small.micro_exact}}</td><td class="num" data-fact="metrics.one_stage.small.cer">{{facts.metrics.one_stage.small.cer}}</td></tr>
         </table>
-        <p class="note">Small is <span data-fact="metrics.small_vs_medium.size_ratio">{{facts.metrics.small_vs_medium.size_ratio}}</span> times smaller and about <span data-fact="metrics.small_vs_medium.speed_ratio">{{facts.metrics.small_vs_medium.speed_ratio}}</span> times faster at batch <span data-fact="training.batch_size">{{facts.training.batch_size}}</span>, and loses <span data-fact="metrics.small_vs_medium.median_exact_loss">{{facts.metrics.small_vs_medium.median_exact_loss}}</span> points of median exact. It fails on Cyrillic and stylised fonts. It is not a drop-in replacement for {{facts.model.variant}}.</p>
+        <p class="note">This one-stage evaluation covers <span data-fact="metrics.one_stage.styles">{{facts.metrics.one_stage.styles}}</span> held-out styles, a different split from the <span data-fact="metrics.split.styles">{{facts.metrics.split.styles}}</span>-style answer-band evaluation above, so its median exact scores are not directly comparable with that table. Small is <span data-fact="metrics.small_vs_medium.size_ratio">{{facts.metrics.small_vs_medium.size_ratio}}</span> times smaller and about <span data-fact="metrics.small_vs_medium.speed_ratio">{{facts.metrics.small_vs_medium.speed_ratio}}</span> times faster at batch <span data-fact="training.batch_size">{{facts.training.batch_size}}</span>, and loses <span data-fact="metrics.small_vs_medium.median_exact_loss">{{facts.metrics.small_vs_medium.median_exact_loss}}</span> points of median exact. It fails on Cyrillic and stylised fonts. It is not a drop-in replacement for {{facts.model.variant}}.</p>
       </div>
       <div>
         <h3>End to end on <span data-fact="metrics.end_to_end.frames">{{facts.metrics.end_to_end.frames}}</span> frames, <span data-fact="metrics.end_to_end.styles">{{facts.metrics.end_to_end.styles}}</span> styles</h3>

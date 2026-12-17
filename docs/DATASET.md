@@ -1,9 +1,11 @@
 # Dataset
 
 The published snapshot is on Hugging Face:
-[Titlehhhh/captchaocr-dataset](https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset).
-It has 240,000 rows in 24 types from 13 plugins, stored as 13 parquet shards under `data/`.
-Every type has 10,000 rows. The two trees, `out` and `out_ru`, hold half the rows each.
+[Titlehhhh/captchaocr-dataset](https://huggingface.co/datasets/Titlehhhh/captchaocr-dataset)
+at revision `16f05b6f65889a9aee179c4e62e92fafa2fc99f7`.
+It has 270,000 rows in 27 types from 13 plugins, stored as 14 parquet shards under `data/`.
+Every type has 10,000 rows. The tree `out` holds 12 types and 120,000 rows; `out_ru` holds 15 types
+and 150,000 rows.
 
 ```python
 from datasets import load_dataset
@@ -31,8 +33,8 @@ print(ds[0]["type_id"], ds[0]["answer"], ds[0]["roi"])
 
 `text` and `answer` differ in 3 word-to-number types, where a solver step converts one into the
 other. Train a recogniser on `text`; evaluate a solver on `answer`.
-`roi` is present in 16 types and 159,984 rows. For the other rows there is no answer band, so the
-whole frame is the input.
+`roi` is present in 19 types and 189,984 rows. For the other 80,016 rows there is no answer band, so
+the whole frame is the input.
 
 ## Inventory
 
@@ -41,18 +43,18 @@ inventory of the published snapshot. Counts of the published snapshot come from 
 
 | Item | Value |
 |---|---|
-| Types / rows / plugins | 24 / 240,000 / 13 |
-| Parquet shards | 13 |
-| Types with an answer band | 16 (159,984 rows) |
+| Types / rows / plugins | 27 / 270,000 / 13 |
+| Parquet shards | 14 |
+| Types with an answer band | 19 (189,984 rows) |
 | Word-to-number types | 3 |
-| Provenance modes | 6 faithful, 14 clean-room, 4 reconstructed |
+| Provenance modes | 6 faithful, 17 clean-room, 4 reconstructed |
 
 Modes label how each type was reconstructed from the upstream plugin. The per-type values are in
 the inventory and on the [gallery page](https://titlehhhh.github.io/CaptchaOCR/#gallery).
 
 ## Fetching the parquet shards
 
-[`../tools/fetch_dataset.py`](../tools/fetch_dataset.py) downloads the 13 shards and extracts
+[`../tools/fetch_dataset.py`](../tools/fetch_dataset.py) downloads the 14 shards and extracts
 PNG files with a `labels.jsonl` per type. The destination is `dataset/full`, with shards in
 `dataset/full/data/` and renders in `dataset/full/out*/...`.
 
@@ -70,9 +72,9 @@ destination and `--inventory` to point at another inventory file. The fetcher ne
 ## Local renders
 
 [`../build.ps1`](../build.ps1) compiles the Java generators and fills `dataset/out` and
-`dataset/out_ru`. Those trees are not in git. On disk there are 27 local types: the 24 published
-ones plus `out_ru/LimboFilter/digits`, `out_ru/LimboFilter/background1` and
-`out_ru/LimboFilter/background2`, which are not part of the published snapshot.
+`dataset/out_ru`. Those trees are not in git. On disk there are 27 local types, matching the 27
+types in the published snapshot, including the three `out_ru/LimboFilter` types `digits`,
+`background1` and `background2`.
 
 Four published types under `out_ru/limbo-photo-3digit` were rendered by a Python generator that
 is not in this repository. The Java generators cannot rebuild them from this tree. See

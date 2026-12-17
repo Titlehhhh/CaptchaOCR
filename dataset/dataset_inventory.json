@@ -3,19 +3,19 @@
   "data_dir": "dataset",
   "layout": "data/<tree>/<...>/<type>/<file>",
   "totals": {
-    "types": 24,
-    "samples": 240000,
-    "png_files": 240000,
-    "bytes": 2952487492,
+    "types": 27,
+    "samples": 270000,
+    "png_files": 270000,
+    "bytes": 3362477422,
     "plugins": 13,
     "trees": 2,
-    "types_with_roi": 16,
-    "rows_with_roi": 159984,
+    "types_with_roi": 19,
+    "rows_with_roi": 189984,
     "rows_without_roi": 80016,
     "types_text_ne_answer": 3,
     "alphabet_size": 115,
     "types_faithful": 6,
-    "types_clean_room": 14,
+    "types_clean_room": 17,
     "types_reconstructed": 4,
     "types_mode_unknown": 0
   },
@@ -30,10 +30,10 @@
     },
     {
       "tree": "out_ru",
-      "types": 12,
-      "samples": 120000,
-      "png_files": 120000,
-      "bytes": 1644871215
+      "types": 15,
+      "samples": 150000,
+      "png_files": 150000,
+      "bytes": 2054861145
     }
   ],
   "plugins": [
@@ -114,6 +114,9 @@
     {
       "plugin": "LimboFilter",
       "types": [
+        "out_ru/LimboFilter/background1",
+        "out_ru/LimboFilter/background2",
+        "out_ru/LimboFilter/digits",
         "out_ru/LimboFilter/map",
         "out_ru/LimboFilter/symbols",
         "out_ru/limbo-photo-3digit/bold",
@@ -121,8 +124,8 @@
         "out_ru/limbo-photo-3digit/shadow-filled",
         "out_ru/limbo-photo-3digit/shadow-hollow"
       ],
-      "samples": 60000,
-      "png_files": 60000,
+      "samples": 90000,
+      "png_files": 90000,
       "licence": "AGPL-3.0",
       "mode": "clean-room"
     },
@@ -880,6 +883,123 @@
       "mode": "reconstructed",
       "external_url": false,
       "source": "GalleryCaptcha/ru-web: clean-room reconstruction of the generic web-captcha family, measured from reference screenshots; no vendor assets redistributed",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out_ru/LimboFilter/background1",
+      "tree": "out_ru",
+      "plugin": "LimboFilter",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 149590188,
+      "alphabet": "0123456789",
+      "alphabet_size": 10,
+      "alphabet_kind": "цифры",
+      "text_length": {
+        "min": 4,
+        "median": 4.0,
+        "max": 4
+      },
+      "answer_length": {
+        "min": 4,
+        "median": 4.0,
+        "max": 4
+      },
+      "rows_with_roi": 10000,
+      "rows_without_roi": 0,
+      "rows_text_ne_answer": 0,
+      "unique_answers": 6275,
+      "unique_texts": 6275,
+      "image_width": {
+        "min": 128,
+        "max": 128
+      },
+      "image_height": {
+        "min": 128,
+        "max": 128
+      },
+      "licence": "AGPL-3.0",
+      "mode": "clean-room",
+      "external_url": false,
+      "source": "net.elytrium.limbofilter.captcha.painter.CaptchaPainter#drawCaptcha; net.elytrium.limbofilter.captcha.CaptchaGenerator#randomAnswer",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out_ru/LimboFilter/background2",
+      "tree": "out_ru",
+      "plugin": "LimboFilter",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 94202180,
+      "alphabet": "0123456789",
+      "alphabet_size": 10,
+      "alphabet_kind": "цифры",
+      "text_length": {
+        "min": 4,
+        "median": 4.0,
+        "max": 4
+      },
+      "answer_length": {
+        "min": 4,
+        "median": 4.0,
+        "max": 4
+      },
+      "rows_with_roi": 10000,
+      "rows_without_roi": 0,
+      "rows_text_ne_answer": 0,
+      "unique_answers": 6352,
+      "unique_texts": 6352,
+      "image_width": {
+        "min": 128,
+        "max": 128
+      },
+      "image_height": {
+        "min": 128,
+        "max": 128
+      },
+      "licence": "AGPL-3.0",
+      "mode": "clean-room",
+      "external_url": false,
+      "source": "net.elytrium.limbofilter.captcha.painter.CaptchaPainter#drawCaptcha; net.elytrium.limbofilter.captcha.CaptchaGenerator#randomAnswer",
+      "source_variants": 1
+    },
+    {
+      "type_id": "out_ru/LimboFilter/digits",
+      "tree": "out_ru",
+      "plugin": "LimboFilter",
+      "samples": 10000,
+      "png_files": 10000,
+      "bytes": 166197562,
+      "alphabet": "0123456789",
+      "alphabet_size": 10,
+      "alphabet_kind": "цифры",
+      "text_length": {
+        "min": 4,
+        "median": 4.0,
+        "max": 4
+      },
+      "answer_length": {
+        "min": 4,
+        "median": 4.0,
+        "max": 4
+      },
+      "rows_with_roi": 10000,
+      "rows_without_roi": 0,
+      "rows_text_ne_answer": 0,
+      "unique_answers": 6360,
+      "unique_texts": 6360,
+      "image_width": {
+        "min": 128,
+        "max": 128
+      },
+      "image_height": {
+        "min": 128,
+        "max": 128
+      },
+      "licence": "AGPL-3.0",
+      "mode": "clean-room",
+      "external_url": false,
+      "source": "net.elytrium.limbofilter.captcha.painter.CaptchaPainter#drawCaptcha; net.elytrium.limbofilter.captcha.CaptchaGenerator#randomAnswer",
       "source_variants": 1
     },
     {

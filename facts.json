@@ -10,31 +10,25 @@
   ],
   "dataset": {
     "published": {
-      "types": 24,
-      "rows": 240000,
-      "parquet_shards": 13,
+      "types": 27,
+      "rows": 270000,
+      "parquet_shards": 14,
+      "revision": "16f05b6f65889a9aee179c4e62e92fafa2fc99f7",
       "plugins": 13,
       "trees": 2,
-      "types_with_roi": 16,
-      "rows_with_roi": 159984,
+      "types_with_roi": 19,
+      "rows_with_roi": 189984,
       "rows_without_roi": 80016,
       "types_text_ne_answer": 3,
       "alphabet_size": 115,
       "modes": {
         "faithful": 6,
-        "clean_room": 14,
+        "clean_room": 17,
         "reconstructed": 4
       }
     },
     "local": {
-      "types_on_disk": 27,
-      "extra_type_index": 25,
-      "extra_type_id": "out_ru/LimboFilter/digits",
-      "extra_types": [
-        "out_ru/LimboFilter/digits",
-        "out_ru/LimboFilter/background1",
-        "out_ru/LimboFilter/background2"
-      ]
+      "types_on_disk": 27
     },
     "generators": {
       "types": 46
@@ -153,15 +147,15 @@
   "provenance": {
     "dataset.published.types": {"source": "dataset/dataset_inventory.json#totals.types", "note": "published parquet snapshot"},
     "dataset.published.rows": {"source": "dataset/dataset_inventory.json#totals.samples", "note": "published parquet snapshot"},
-    "dataset.published.parquet_shards": {"source": "tools/fetch_dataset.py, the data/ folder on Hugging Face", "note": "13 parquet shards on Hugging Face"},
+    "dataset.published.parquet_shards": {"source": "the data/ folder on Hugging Face", "note": "14 parquet shards on Hugging Face"},
+    "dataset.published.revision": {"source": "Hugging Face dataset repo main commit", "note": "revision of the published snapshot described by dataset_inventory.json"},
     "dataset.published.plugins": {"source": "dataset/dataset_inventory.json#totals.plugins", "note": "upstream anti-bot plugins reproduced"},
     "dataset.published.types_with_roi": {"source": "dataset/dataset_inventory.json#totals.types_with_roi", "note": "types that carry an answer-band roi"},
     "dataset.published.rows_with_roi": {"source": "dataset/dataset_inventory.json#totals.rows_with_roi", "note": "rows that carry an answer-band roi"},
     "dataset.published.types_text_ne_answer": {"source": "dataset/dataset_inventory.json#totals.types_text_ne_answer", "note": "word-to-number styles where text != answer"},
     "dataset.published.alphabet_size": {"source": "dataset/dataset_inventory.json#totals.alphabet_size", "note": "distinct characters over the whole snapshot"},
     "dataset.published.modes": {"source": "dataset/dataset_inventory.json#totals.types_*", "note": "provenance mode per type"},
-    "dataset.local.types_on_disk": {"source": "local render tree", "note": "27 types rendered on disk, 24 of them published"},
-    "dataset.local.extra_type_id": {"source": "git history 8c6edaf", "note": "the one type rendered after the snapshot was published"},
+    "dataset.local.types_on_disk": {"source": "local render tree", "note": "27 types rendered on disk, matching the published snapshot"},
     "dataset.generators.types": {"source": "git history 8c6edaf", "note": "captcha types the Java generators in the tree reproduce; no public file states it now"},
     "model.family": {"source": "Hugging Face model card", "note": "recogniser family"},
     "model.variant": {"source": "Hugging Face model card", "note": "recogniser size"},
@@ -211,6 +205,14 @@
       },
       "note": "parquet files on Hugging Face"
     },
+    "dataset.published.revision": {
+      "files": {
+        "docs/DATASET.md": "error",
+        "README.md": {"context": ["snapshot"]},
+        "README.ru.md": {"context": ["снимок", "snapshot"]}
+      },
+      "note": "Hugging Face revision of the published snapshot"
+    },
     "dataset.published.plugins": {
       "files": {"docs/index.html": "error"},
       "note": "upstream plugins reproduced"
@@ -230,9 +232,9 @@
       "any_of": ["docs/index.html", "docs/*.md"],
       "note": "word-to-number styles"
     },
-    "dataset.local.extra_type_id": {
+    "dataset.local.types_on_disk": {
       "files": {"docs/index.html": "error"},
-      "note": "the locally rendered type that is not published"
+      "note": "types rendered in the local tree"
     },
     "dataset.generators.types": {
       "files": [],
@@ -421,11 +423,26 @@
   },
   "known_numbers": {
     "note": "Numbers in the public files that are not facts: ports, versions, dates, render counters, script flags. Add a number here when it is not a fact, otherwise the check reports it as unknown.",
-    "values": ["100", "10000", "21", "3.13", "8765", "8000", "1.2.0", "2026", "12", "17", "2.0", "3.0", "1.0", "400", "60", "8", "5e-6", "1e-5"]
+    "values": ["100", "10000", "21", "3.13", "8765", "8000", "1.2.0", "2026", "12", "17", "2.0", "3.0", "1.0", "400", "60", "8", "5e-6", "1e-5", "16", "0", "2440", "1788", "25", "15", "120000", "150000"]
   },
   "stale": {
     "note": "Strings that used to describe an older snapshot. If one of them shows up in a public file, the file still carries an old number.",
     "rules": [
+      {"pattern": "240,000", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published row count"},
+      {"pattern": "240 000", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published row count"},
+      {"pattern": "240000", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published row count"},
+      {"pattern": "240k", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published row count"},
+      {"pattern": "24 types", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published type count"},
+      {"pattern": "24 типа", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published type count"},
+      {"pattern": "24 типов", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published type count"},
+      {"pattern": "13 parquet", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old shard count"},
+      {"pattern": "13 shard", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old shard count"},
+      {"pattern": "16 types", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published type-with-roi count"},
+      {"pattern": "16 типов", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published type-with-roi count"},
+      {"pattern": "159,984", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old rows-with-roi count"},
+      {"pattern": "159 984", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old rows-with-roi count"},
+      {"pattern": "159984", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old rows-with-roi count"},
+      {"pattern": "14 clean-room", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old clean-room mode count"},
       {"pattern": "200,000", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published row count"},
       {"pattern": "200 000", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published row count"},
       {"pattern": "200000", "files": ["README.md", "README.ru.md", "CITATION.cff", "NOTICE", "LICENSE", "docs/index.html", "docs/*.md"], "why": "old published row count"},
