@@ -64,6 +64,23 @@ the fallback rule matters.
 The [gallery page](https://titlehhhh.github.io/CaptchaOCR/#gallery) lists region and licence for
 each published type.
 
+## Browser ONNX builds
+
+The browser demo in `docs/demo/` uses fp16 ONNX exports of the recognisers. The local
+`docs/demo/model_fp16.onnx` is published as `model_fp16.onnx` in
+[Titlehhhh/captchaocr-ppocrv6-medium_onnx](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-medium_onnx)
+together with `character_list.txt`. The local `docs/demo/model_small_kd_all_v2_fp16.onnx` is
+published in the same way in
+[Titlehhhh/captchaocr-ppocrv6-small_onnx](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-small_onnx);
+its safetensors checkpoint is
+[Titlehhhh/captchaocr-ppocrv6-small](https://huggingface.co/Titlehhhh/captchaocr-ppocrv6-small).
+The other two local small ONNX variants are not published.
+
+[`../tools/export_demo_onnx.py`](../tools/export_demo_onnx.py) regenerates the ONNX from a published
+safetensors repository, checks it against the transformers model, and with `--upload` writes it to
+the matching `_onnx` repository. It exports raw logits (the transformers head applies softmax, which
+the demo does itself).
+
 ## Inference cost
 
 Measured inference cost for batch 1 and batch 32, and for PP-OCRv6 small, is in the Results

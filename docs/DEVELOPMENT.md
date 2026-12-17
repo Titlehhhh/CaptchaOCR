@@ -32,6 +32,7 @@ repository root.
 | `python tools/export_parquet.py` | `build/parquet/data/` shards and `build/parquet/README.md` |
 | `python tools/build_site.py` | `docs/index.html`, `docs/thumbs/`, `docs/og.png` |
 | `python train/export_ppocr_hf.py` | a Hugging Face model folder near the checkpoint |
+| `python tools/export_demo_onnx.py` | fp16 ONNX for the browser demo, in `build/` |
 
 `docs/index.html`, `docs/thumbs/` and `docs/og.png` are never edited by hand. The site builder
 takes its numbers from `facts.json` and its type list from `dataset/dataset_inventory.json`;
