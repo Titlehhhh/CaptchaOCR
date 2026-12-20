@@ -26,45 +26,58 @@
     </div>
     <div class="model-head">
       <div>
-        <span class="model-name" id="modelName">PP-OCRv6 medium</span>
         <span class="model-meta" id="modelMeta">18,762 classes - 19.1M params - 36.6 MB</span>
       </div>
       <button id="loadModel" type="button">Load model</button>
     </div>
-    <div class="progress" id="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Model loading progress">
+    <div class="progress is-idle" id="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Model loading progress">
       <div class="progress-fill" id="progressFill"></div>
     </div>
     <p class="status" id="status" role="status" aria-live="polite">Model is not loaded yet. Press Load model to download it from Hugging Face (36.6 MB).</p>
+    <p class="error model-error" id="modelError" role="alert" hidden></p>
   </section>
 
   <div class="panel" id="panel">
-    <div>
+    <div class="input-col">
       <div class="stage">
         <canvas id="preview" width="320" height="200" role="img" aria-label="Selected captcha with the crop box marked"></canvas>
       </div>
       <p class="crop-info" id="cropInfo">No image selected.</p>
-      <div class="controls">
-        <label for="file">Image file</label>
-        <input id="file" type="file" accept="image/*">
-        <span class="hint">or press Ctrl+V to paste an image from the clipboard</span>
+      <div class="upload">
+        <input id="file" class="file-input" type="file" accept="image/*">
+        <label for="file" class="upload-btn">Choose image</label>
+        <button id="pasteBtn" type="button" class="upload-btn secondary" hidden>Paste image</button>
       </div>
-      <button id="recognize" type="button" class="primary" disabled>Recognize</button>
+      <p class="hint upload-hint">PNG, JPG or a screenshot &middot; one line of text per image. <span class="paste-hint">You can also press Ctrl+V to paste from the clipboard.</span></p>
+      <button id="recognize" type="button" class="primary" disabled>Recognise</button>
       <p class="error" id="error" role="alert" hidden></p>
-      <p class="label">Dataset samples</p>
-      <div class="samples" id="samples"></div>
     </div>
-    <div class="result-col">
+
+    <div class="result-col" id="resultCol">
       <h2>Result</h2>
-      <div class="answer" id="answer" aria-live="polite">No text yet</div>
-      <div class="perchar" id="perchar"></div>
+      <div class="answer-row">
+        <div class="answer" id="answer" aria-live="polite">Choose an image or sample, then press Recognise</div>
+        <button id="copyAnswer" type="button" class="copy-btn" hidden>Copy</button>
+      </div>
+      <p class="expected" id="expected" hidden></p>
+      <p class="field-label" id="percharLabel" hidden>Character confidence</p>
+      <div class="perchar" id="perchar" aria-label="Character confidence"></div>
       <dl class="info">
         <div><dt>Timing</dt><dd id="timing">-</dd></div>
         <div><dt>Input</dt><dd id="boxInfo">-</dd></div>
       </dl>
     </div>
+
+    <div class="samples-col">
+      <p class="label">Dataset samples</p>
+      <div class="samples" id="samples"></div>
+    </div>
   </div>
 
-  <p class="note">The recogniser reads one line of text. Dataset samples with a known answer band are cropped to that band; full-frame samples, uploaded images and images pasted from the clipboard keep the full width, crop to the text row, scale the line to 48 px high and pad to 320 px wide. Full frames without a band score lower. Model weights and the character list are not downloaded until you press Load model; they come from Hugging Face and are cached in your browser. This page does not call a captcha-solving service.</p>
+  <details class="about">
+    <summary>How it works and its limits</summary>
+    <p>The recogniser reads one line of text. Dataset samples with a known answer band are cropped to that band; full-frame samples, uploaded images and images pasted from the clipboard keep the full width, crop to the text row, scale the line to 48 px high and pad to 320 px wide. Full frames without a band score lower. This demo uses single-pass greedy decoding without TTA or character masks, so expect lower accuracy than the benchmark numbers on the gallery page. Model weights and the character list are not downloaded until you press Load model; they come from Hugging Face and are cached in your browser. This page does not call a captcha-solving service.</p>
+  </details>
 </main>
 <footer>
   <div class="wrap">Static page, no server. Model weights and the character list are fetched from Hugging Face when you load a model and run locally.</div>

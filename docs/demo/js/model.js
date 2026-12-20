@@ -194,6 +194,7 @@ export async function loadModel(modelId, onProgress, onStage, signal) {
     executionProviders: ['wasm'],
     graphOptimizationLevel: 'all'
   });
+  if (onStage) onStage('session');
   let session;
   try {
     session = await createSession(weights.buffer);
@@ -205,6 +206,7 @@ export async function loadModel(modelId, onProgress, onStage, signal) {
     const fresh = await fetchBytes(model.url, onWeightsProgress, cache, signal,
       validateWeights(model));
     throwIfAborted(signal);
+    if (onStage) onStage('session');
     try {
       session = await createSession(fresh.buffer);
     } catch (e2) {
