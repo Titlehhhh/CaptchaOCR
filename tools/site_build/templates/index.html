@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="{{palette.paper}}">
 <title>{{computed.page_title}}</title>
 <meta name="description" content="{{computed.meta_description}}">
 <meta property="og:title" content="Minecraft Captcha OCR">
@@ -69,6 +70,7 @@
       </div>
       <div>
         <h3>How it is published</h3>
+        <div class="table-wrap">
         <table>
           <tr><th>Field</th><th>Value</th></tr>
           <tr><td>Repository</td><td><a href="{{facts.links.hf_dataset}}">Titlehhhh/captchaocr-dataset</a></td></tr>
@@ -78,6 +80,7 @@
           <tr><td>Licences</td><td>mixed per plugin, see <a href="#licence">Licence</a></td></tr>
           <tr><td>Inventory</td><td><code>dataset/dataset_inventory.json</code> in the repository</td></tr>
         </table>
+        </div>
         <p class="note">The local render tree has <span data-fact="dataset.local.types_on_disk">{{facts.dataset.local.types_on_disk}}</span> types on disk, matching the published snapshot.</p>
       </div>
     </div>
@@ -142,6 +145,7 @@
       <div>
         <h3>Grouped holdout of the training split</h3>
         <p class="note"><span data-fact="metrics.holdout.types">{{facts.metrics.holdout.types}}</span> OCR-able types, <span data-fact="metrics.holdout.rows">{{facts.metrics.holdout.rows}}</span> rows, greedy decoding, best epoch <span data-fact="training.best_epoch">{{facts.training.best_epoch}}</span>.</p>
+        <div class="table-wrap">
         <table>
           <tr><th>Metric</th><th class="num">Score</th></tr>
           <tr><td>Median exact</td><td class="num" data-fact="metrics.holdout.median_exact">{{facts.metrics.holdout.median_exact}}</td></tr>
@@ -149,8 +153,10 @@
           <tr><td>Median CER</td><td class="num" data-fact="metrics.holdout.cer_median">{{facts.metrics.holdout.cer_median}}</td></tr>
           <tr><td>Micro CER</td><td class="num" data-fact="metrics.holdout.cer_micro">{{facts.metrics.holdout.cer_micro}}</td></tr>
         </table>
+        </div>
         <h3>Independent sample, <span data-fact="metrics.independent.types">{{facts.metrics.independent.types}}</span> types</h3>
         <p class="note">Seed 42, <span data-fact="metrics.independent.samples_per_type">{{facts.metrics.independent.samples_per_type}}</span> rows per type, <span data-fact="metrics.independent.rows">{{facts.metrics.independent.rows}}</span> rows; <span data-fact="metrics.independent.ocr_types">{{facts.metrics.independent.ocr_types}}</span> OCR-able types plus the 3 excluded word-to-number types, which score 0 on OCR. Type-aware masks come from <code>webapp/type_policy.py</code>; TTA averages logits over the views <code>id</code>, <code>vshift-1</code> and <code>vshift+1</code>; beam width is <span data-fact="metrics.independent.beam_width">{{facts.metrics.independent.beam_width}}</span>.</p>
+        <div class="table-wrap">
         <table>
           <tr><th>Decoding</th><th class="num">Median exact</th><th class="num">Micro exact</th><th class="num">CER</th></tr>
           <tr><td>Baseline greedy</td><td class="num" data-fact="metrics.independent.baseline.median_exact">{{facts.metrics.independent.baseline.median_exact}}</td><td class="num" data-fact="metrics.independent.baseline.micro_exact">{{facts.metrics.independent.baseline.micro_exact}}</td><td class="num" data-fact="metrics.independent.baseline.cer">{{facts.metrics.independent.baseline.cer}}</td></tr>
@@ -158,6 +164,7 @@
           <tr><td>Masked beam</td><td class="num" data-fact="metrics.independent.masked_beam.median_exact">{{facts.metrics.independent.masked_beam.median_exact}}</td><td class="num" data-fact="metrics.independent.masked_beam.micro_exact">{{facts.metrics.independent.masked_beam.micro_exact}}</td><td class="num" data-fact="metrics.independent.masked_beam.cer">{{facts.metrics.independent.masked_beam.cer}}</td></tr>
           <tr><td>TTA + masked beam</td><td class="num" data-fact="metrics.independent.tta_masked_beam.median_exact">{{facts.metrics.independent.tta_masked_beam.median_exact}}</td><td class="num" data-fact="metrics.independent.tta_masked_beam.micro_exact">{{facts.metrics.independent.tta_masked_beam.micro_exact}}</td><td class="num" data-fact="metrics.independent.tta_masked_beam.cer">{{facts.metrics.independent.tta_masked_beam.cer}}</td></tr>
         </table>
+        </div>
         <p class="note">TTA + masked beam median CER is <span data-fact="metrics.independent.tta_masked_beam.cer_median">{{facts.metrics.independent.tta_masked_beam.cer_median}}</span>.</p>
         <p class="note">PP-OCRv6 small is a separate run (<code>small_kd_all_v2</code>, epoch 1, step 1788) trained on <span data-fact="metrics.small_one_stage.styles">{{facts.metrics.small_one_stage.styles}}</span> train types including the sonar styles. On its own one-stage evaluation over <span data-fact="metrics.small_one_stage.styles">{{facts.metrics.small_one_stage.styles}}</span> held-out styles it scores median exact <span data-fact="metrics.small_one_stage.median_exact">{{facts.metrics.small_one_stage.median_exact}}</span>, micro exact <span data-fact="metrics.small_one_stage.micro_exact">{{facts.metrics.small_one_stage.micro_exact}}</span> and CER <span data-fact="metrics.small_one_stage.cer">{{facts.metrics.small_one_stage.cer}}</span>; that split differs from the tables above, so the scores are not directly comparable. Small is <span data-fact="metrics.small_vs_medium.size_ratio">{{facts.metrics.small_vs_medium.size_ratio}}</span> times smaller and about <span data-fact="metrics.small_vs_medium.speed_ratio">{{facts.metrics.small_vs_medium.speed_ratio}}</span> times faster at batch <span data-fact="training.batch_size">{{facts.training.batch_size}}</span>, fails on Cyrillic and stylised fonts, and is not a drop-in replacement for {{facts.model.variant}}.</p>
       </div>
@@ -170,12 +177,14 @@
           <li>Numbers are from <code>train/eval_per_type.py</code> and the <code>all24_v1</code> training report; the local generators are not seeded.</li>
         </ul>
         <h3>Inference cost</h3>
+        <div class="table-wrap">
         <table>
           <tr><th>Setting</th><th class="num">Per image</th><th class="num">VRAM</th></tr>
           <tr><td><span data-fact="inference.gpu">{{facts.inference.gpu}}</span>, batch 1</td><td class="num" data-fact="inference.batch1.latency_ms">{{facts.inference.batch1.latency_ms}} ms</td><td class="num" data-fact="inference.batch1.vram_mb">{{facts.inference.batch1.vram_mb}} MB</td></tr>
           <tr><td><span data-fact="inference.gpu">{{facts.inference.gpu}}</span>, batch <span data-fact="training.batch_size">{{facts.training.batch_size}}</span></td><td class="num" data-fact="inference.batch32.latency_ms">{{facts.inference.batch32.latency_ms}} ms</td><td class="num" data-fact="inference.batch32.vram_mb">{{facts.inference.batch32.vram_mb}} MB</td></tr>
           <tr><td>{{facts.model.family}} small, batch <span data-fact="training.batch_size">{{facts.training.batch_size}}</span></td><td class="num" data-fact="inference.small_batch32.latency_ms">{{facts.inference.small_batch32.latency_ms}} ms</td><td class="num" data-fact="inference.small_batch32.vram_mb">{{facts.inference.small_batch32.vram_mb}} MB</td></tr>
         </table>
+        </div>
       </div>
     </div>
   </section>
@@ -252,12 +261,14 @@ python tools/fetch_dataset.py --types haq/mapcha/map</code></pre>
       <div>
         <h3>Citation</h3>
         <p class="note">A <code>CITATION.cff</code> file in the repository covers the dataset, the recogniser and the generators. The preferred citation is the dataset on Hugging Face.</p>
+        <div class="table-wrap">
         <table>
           <tr><th>Resource</th><th>Link</th></tr>
           <tr><td>Dataset</td><td><a href="{{facts.links.hf_dataset}}">Titlehhhh/captchaocr-dataset</a></td></tr>
           <tr><td>Model</td><td><a href="{{facts.links.hf_model}}">Titlehhhh/captchaocr-ppocrv6-medium</a></td></tr>
           <tr><td>Code</td><td><a href="{{facts.links.github}}">Titlehhhh/CaptchaOCR</a></td></tr>
         </table>
+        </div>
       </div>
     </div>
   </section>

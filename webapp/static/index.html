@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12151c">
 <title>CaptchaOCR — poke the recogniser</title>
 <style>
   :root{
@@ -10,17 +11,19 @@
     --fg:#e6e9ef; --dim:#8d97a8; --accent:#5ac8fa; --good:#4ade80; --bad:#f87171; --warn:#fbbf24;
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--fg);
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--fg);overflow-x:hidden;overflow-x:clip;
+       -webkit-tap-highlight-color:transparent;
        font:14px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
-  header{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;
+  header{padding:14px max(20px,env(safe-area-inset-right)) 14px max(20px,env(safe-area-inset-left));
+         border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;
          gap:10px 22px;align-items:baseline;background:var(--panel)}
   header h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.3px}
-  header .meta{color:var(--dim);font-size:12px}
+  header .meta{color:var(--dim);font-size:12px;overflow-wrap:anywhere}
   header .meta b{color:var(--fg);font-weight:600}
-  main{display:grid;grid-template-columns:minmax(360px,1fr) minmax(380px,1fr);
+  main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
        gap:18px;padding:18px;max-width:1280px;margin:0 auto}
-  @media (max-width:900px){main{grid-template-columns:1fr}}
-  section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
   h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--dim);
      margin:0 0 12px;font-weight:600}
   #drop{border:2px dashed var(--line);border-radius:10px;padding:26px 16px;text-align:center;
@@ -30,11 +33,11 @@
   #drop .small{color:var(--dim);font-size:12px}
   .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   button{background:var(--accent);color:#06202b;border:0;border-radius:7px;padding:9px 18px;
-         font-size:14px;font-weight:600;cursor:pointer}
+         font-size:14px;font-weight:600;cursor:pointer;min-height:40px;touch-action:manipulation}
   button:disabled{opacity:.45;cursor:not-allowed}
   button.ghost{background:transparent;color:var(--dim);border:1px solid var(--line);font-weight:500}
   select,input[type=text]{background:var(--panel2);color:var(--fg);border:1px solid var(--line);
-         border-radius:7px;padding:8px 10px;font-size:13px;font-family:inherit}
+         border-radius:7px;padding:8px 10px;font-size:13px;font-family:inherit;min-height:40px}
   select{max-width:100%}
   .preview{margin-top:14px;display:none}
   .preview.on{display:block}
@@ -44,10 +47,10 @@
             border:1px solid var(--line);border-radius:8px;padding:6px;background:#0d1015}
   .shotwrap img{max-width:100%;image-rendering:pixelated;display:block;border-radius:4px}
   .shotwrap canvas{position:absolute;left:6px;top:6px;pointer-events:none}
-  .caps{margin-top:8px;color:var(--dim);font-size:12px}
-  .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  .caps{margin-top:8px;color:var(--dim);font-size:12px;overflow-wrap:anywhere}
+  .gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
   .shot{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px;
-        cursor:pointer;transition:.12s}
+        cursor:pointer;transition:.12s;min-width:0}
   .shot:hover{border-color:var(--accent)}
   .shot.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
   .shot img{width:100%;image-rendering:pixelated;background:#0d1015;border-radius:5px;display:block}
@@ -55,7 +58,7 @@
   .shot .gt b{color:var(--fg);font-family:Consolas,ui-monospace,monospace;font-size:12px}
   .answer{margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:10px;
           background:var(--panel2);min-height:150px}
-  .pred{font-family:Consolas,ui-monospace,monospace;font-size:30px;letter-spacing:2px;
+  .pred{font-family:Consolas,ui-monospace,monospace;font-size:clamp(22px,7vw,30px);letter-spacing:2px;
         word-break:break-all;margin:4px 0 10px;min-height:38px}
   .pred.empty{color:var(--dim)}
   .badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:600}
@@ -67,11 +70,39 @@
         font-family:Consolas,ui-monospace,monospace;font-size:13px;display:flex;
         align-items:center;gap:6px}
   .chip .c{font-size:10px;color:var(--dim)}
-  .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-top:14px;font-size:13px}
+  .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin-top:14px;font-size:13px}
   .kv dt{color:var(--dim)}
   .kv dd{margin:0;font-family:Consolas,ui-monospace,monospace;word-break:break-all}
   .note{color:var(--dim);font-size:12px;margin-top:12px;line-height:1.5}
   .err{color:var(--bad);font-size:13px;margin-top:10px}
+  label.caps{cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:32px}
+  @media (max-width:900px){
+    main{grid-template-columns:1fr}
+  }
+  @media (max-width:600px){
+    header{padding:12px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left));
+           gap:6px 16px}
+    header h1{font-size:15px}
+    main{gap:14px;padding:14px max(12px,env(safe-area-inset-right)) 20px max(12px,env(safe-area-inset-left))}
+    section{padding:14px;border-radius:9px}
+    #drop{padding:20px 12px}
+    .gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .shot{padding:6px}
+    .shot .gt{font-size:10.5px}
+    button,select,input[type=text]{min-height:44px}
+    select,input[type=text]{font-size:16px}
+    .row > select{flex:1 1 100%;min-width:0}
+    .row > button{flex:0 0 auto}
+    .answer{padding:14px;margin-top:14px}
+    .kv{grid-template-columns:1fr;gap:2px;font-size:12.5px}
+    .kv dt{margin-top:8px}
+    .kv dt:first-child{margin-top:0}
+    .note{font-size:11.5px}
+    label.caps{min-height:40px}
+  }
+  @media (max-width:340px){
+    .gallery{grid-template-columns:1fr}
+  }
 </style>
 </head>
 <body>
@@ -90,7 +121,7 @@
     <h2>Your picture</h2>
     <div id="drop">
       <div class="big">Drop a captcha PNG here</div>
-      <div class="small">or click to pick a file &nbsp;·&nbsp; everything stays on this machine</div>
+      <div class="small">or click / tap to pick a file &nbsp;·&nbsp; everything stays on this machine</div>
       <input type="file" id="file" accept="image/*" hidden>
     </div>
     <div class="preview" id="preview">
@@ -373,6 +404,9 @@ $("clear").onclick = () => {
 };
 $("type").onchange = () => { loadDemo(); };
 $("rand-same").onchange = () => { loadDemo(); };
+window.addEventListener("resize", () => {
+  if ($("preview").classList.contains("on")) drawBox(lastBox, lastMethod);
+});
 
 loadStatus();
 loadTypes();
