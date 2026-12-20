@@ -115,6 +115,16 @@
         </g>
       </svg>
     </figure>
+    <div class="diagram-mobile">
+      <ol class="flow" aria-label="Frame to answer pipeline">
+        <li><b>Frame</b><span>128 × 128 or chat UI</span></li>
+        <li class="flow-accent"><b>Cropper</b><span>up to <span data-fact="training.cropper_max_candidates">{{facts.training.cropper_max_candidates}}</span> band candidates</span></li>
+        <li><b>Answer band</b><span>crop or full frame</span></li>
+        <li><b>{{facts.model.family}} {{facts.model.variant}}</b><span>fine-tuned, <span data-fact="model.vocab_classes">{{facts.model.vocab_classes}}</span> classes</span></li>
+        <li><b>Answer</b><span>greedy CTC</span></li>
+      </ol>
+      <p class="flow-note">The cropper proposes bands, the recogniser scores every candidate, the highest confidence wins.</p>
+    </div>
     <div class="two-col">
       <div>
         <h3>Training recipe</h3>
@@ -156,13 +166,13 @@
         </div>
         <h3>Independent sample, <span data-fact="metrics.independent.types">{{facts.metrics.independent.types}}</span> types</h3>
         <p class="note">Seed 42, <span data-fact="metrics.independent.samples_per_type">{{facts.metrics.independent.samples_per_type}}</span> rows per type, <span data-fact="metrics.independent.rows">{{facts.metrics.independent.rows}}</span> rows; <span data-fact="metrics.independent.ocr_types">{{facts.metrics.independent.ocr_types}}</span> OCR-able types plus the 3 excluded word-to-number types, which score 0 on OCR. Type-aware masks come from <code>webapp/type_policy.py</code>; TTA averages logits over the views <code>id</code>, <code>vshift-1</code> and <code>vshift+1</code>; beam width is <span data-fact="metrics.independent.beam_width">{{facts.metrics.independent.beam_width}}</span>.</p>
-        <div class="table-wrap">
+        <div class="table-wrap stack">
         <table>
           <tr><th>Decoding</th><th class="num">Median exact</th><th class="num">Micro exact</th><th class="num">CER</th></tr>
-          <tr><td>Baseline greedy</td><td class="num" data-fact="metrics.independent.baseline.median_exact">{{facts.metrics.independent.baseline.median_exact}}</td><td class="num" data-fact="metrics.independent.baseline.micro_exact">{{facts.metrics.independent.baseline.micro_exact}}</td><td class="num" data-fact="metrics.independent.baseline.cer">{{facts.metrics.independent.baseline.cer}}</td></tr>
-          <tr><td>Masked greedy</td><td class="num" data-fact="metrics.independent.masked.median_exact">{{facts.metrics.independent.masked.median_exact}}</td><td class="num" data-fact="metrics.independent.masked.micro_exact">{{facts.metrics.independent.masked.micro_exact}}</td><td class="num" data-fact="metrics.independent.masked.cer">{{facts.metrics.independent.masked.cer}}</td></tr>
-          <tr><td>Masked beam</td><td class="num" data-fact="metrics.independent.masked_beam.median_exact">{{facts.metrics.independent.masked_beam.median_exact}}</td><td class="num" data-fact="metrics.independent.masked_beam.micro_exact">{{facts.metrics.independent.masked_beam.micro_exact}}</td><td class="num" data-fact="metrics.independent.masked_beam.cer">{{facts.metrics.independent.masked_beam.cer}}</td></tr>
-          <tr><td>TTA + masked beam</td><td class="num" data-fact="metrics.independent.tta_masked_beam.median_exact">{{facts.metrics.independent.tta_masked_beam.median_exact}}</td><td class="num" data-fact="metrics.independent.tta_masked_beam.micro_exact">{{facts.metrics.independent.tta_masked_beam.micro_exact}}</td><td class="num" data-fact="metrics.independent.tta_masked_beam.cer">{{facts.metrics.independent.tta_masked_beam.cer}}</td></tr>
+          <tr><td>Baseline greedy</td><td class="num" data-label="Median exact" data-fact="metrics.independent.baseline.median_exact">{{facts.metrics.independent.baseline.median_exact}}</td><td class="num" data-label="Micro exact" data-fact="metrics.independent.baseline.micro_exact">{{facts.metrics.independent.baseline.micro_exact}}</td><td class="num" data-label="CER" data-fact="metrics.independent.baseline.cer">{{facts.metrics.independent.baseline.cer}}</td></tr>
+          <tr><td>Masked greedy</td><td class="num" data-label="Median exact" data-fact="metrics.independent.masked.median_exact">{{facts.metrics.independent.masked.median_exact}}</td><td class="num" data-label="Micro exact" data-fact="metrics.independent.masked.micro_exact">{{facts.metrics.independent.masked.micro_exact}}</td><td class="num" data-label="CER" data-fact="metrics.independent.masked.cer">{{facts.metrics.independent.masked.cer}}</td></tr>
+          <tr><td>Masked beam</td><td class="num" data-label="Median exact" data-fact="metrics.independent.masked_beam.median_exact">{{facts.metrics.independent.masked_beam.median_exact}}</td><td class="num" data-label="Micro exact" data-fact="metrics.independent.masked_beam.micro_exact">{{facts.metrics.independent.masked_beam.micro_exact}}</td><td class="num" data-label="CER" data-fact="metrics.independent.masked_beam.cer">{{facts.metrics.independent.masked_beam.cer}}</td></tr>
+          <tr><td>TTA + masked beam</td><td class="num" data-label="Median exact" data-fact="metrics.independent.tta_masked_beam.median_exact">{{facts.metrics.independent.tta_masked_beam.median_exact}}</td><td class="num" data-label="Micro exact" data-fact="metrics.independent.tta_masked_beam.micro_exact">{{facts.metrics.independent.tta_masked_beam.micro_exact}}</td><td class="num" data-label="CER" data-fact="metrics.independent.tta_masked_beam.cer">{{facts.metrics.independent.tta_masked_beam.cer}}</td></tr>
         </table>
         </div>
         <p class="note">TTA + masked beam median CER is <span data-fact="metrics.independent.tta_masked_beam.cer_median">{{facts.metrics.independent.tta_masked_beam.cer_median}}</span>.</p>
@@ -177,12 +187,12 @@
           <li>Numbers are from <code>train/eval_per_type.py</code> and the <code>all24_v1</code> training report; the local generators are not seeded.</li>
         </ul>
         <h3>Inference cost</h3>
-        <div class="table-wrap">
+        <div class="table-wrap stack">
         <table>
           <tr><th>Setting</th><th class="num">Per image</th><th class="num">VRAM</th></tr>
-          <tr><td><span data-fact="inference.gpu">{{facts.inference.gpu}}</span>, batch 1</td><td class="num" data-fact="inference.batch1.latency_ms">{{facts.inference.batch1.latency_ms}} ms</td><td class="num" data-fact="inference.batch1.vram_mb">{{facts.inference.batch1.vram_mb}} MB</td></tr>
-          <tr><td><span data-fact="inference.gpu">{{facts.inference.gpu}}</span>, batch <span data-fact="training.batch_size">{{facts.training.batch_size}}</span></td><td class="num" data-fact="inference.batch32.latency_ms">{{facts.inference.batch32.latency_ms}} ms</td><td class="num" data-fact="inference.batch32.vram_mb">{{facts.inference.batch32.vram_mb}} MB</td></tr>
-          <tr><td>{{facts.model.family}} small, batch <span data-fact="training.batch_size">{{facts.training.batch_size}}</span></td><td class="num" data-fact="inference.small_batch32.latency_ms">{{facts.inference.small_batch32.latency_ms}} ms</td><td class="num" data-fact="inference.small_batch32.vram_mb">{{facts.inference.small_batch32.vram_mb}} MB</td></tr>
+          <tr><td><span data-fact="inference.gpu">{{facts.inference.gpu}}</span>, batch 1</td><td class="num" data-label="Per image" data-fact="inference.batch1.latency_ms">{{facts.inference.batch1.latency_ms}} ms</td><td class="num" data-label="VRAM" data-fact="inference.batch1.vram_mb">{{facts.inference.batch1.vram_mb}} MB</td></tr>
+          <tr><td><span data-fact="inference.gpu">{{facts.inference.gpu}}</span>, batch <span data-fact="training.batch_size">{{facts.training.batch_size}}</span></td><td class="num" data-label="Per image" data-fact="inference.batch32.latency_ms">{{facts.inference.batch32.latency_ms}} ms</td><td class="num" data-label="VRAM" data-fact="inference.batch32.vram_mb">{{facts.inference.batch32.vram_mb}} MB</td></tr>
+          <tr><td>{{facts.model.family}} small, batch <span data-fact="training.batch_size">{{facts.training.batch_size}}</span></td><td class="num" data-label="Per image" data-fact="inference.small_batch32.latency_ms">{{facts.inference.small_batch32.latency_ms}} ms</td><td class="num" data-label="VRAM" data-fact="inference.small_batch32.vram_mb">{{facts.inference.small_batch32.vram_mb}} MB</td></tr>
         </table>
         </div>
       </div>
